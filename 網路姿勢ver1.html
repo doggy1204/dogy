@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Midnight Passion v7.1 (雲端除蟲穩定版)</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        :root { --primary:#ff006e; --secondary:#8338ec; --accent:#fb5607; --gold:#ffbe0b; --cyan:#00e5ff; --bg:#120f14; --card-bg:#1e1821; --text:#ffe5ec; --sub-text:#b5838d; --glow:0 0 15px rgba(255,0,110,0.4); }
+        ::-webkit-scrollbar { width:6px; height:6px; }
+        ::-webkit-scrollbar-track { background:rgba(255,255,255,0.02); border-radius:10px; }
+        ::-webkit-scrollbar-thumb { background:rgba(255,0,110,0.3); border-radius:10px; }
+        ::-webkit-scrollbar-thumb:hover { background:var(--primary); box-shadow:0 0 10px var(--primary); }
+        body.oled { --bg:#000000; --card-bg:#000000; --text:#ffb3c6; --sub-text:#666; --glow:0 0 10px rgba(255,0,110,0.2); }
+        body.oled .card { border:1px solid #333; box-shadow:none; }
+        body.oled .list-item { background:#000; border-color:#333; }
+        body { font-family:"Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--text); display:flex; flex-direction:column; align-items:center; min-height:100vh; margin:0; padding:20px; padding-bottom:120px; -webkit-tap-highlight-color:transparent; transition:0.5s; overflow-x:hidden; }
+        .top-bar { width:100%; max-width:700px; display:flex; justify-content:space-between; align-items:center; margin-bottom:25px; gap:8px; overflow-x:auto; padding-bottom:5px; white-space:nowrap; }
+        .icon-btn { background:rgba(255,255,255,0.05); border:1px solid var(--sub-text); color:var(--sub-text); padding:8px 12px; border-radius:20px; font-size:0.8em; cursor:pointer; display:flex; align-items:center; gap:4px; transition:0.3s; white-space:nowrap; }
+        .icon-btn.active { border-color:var(--primary); color:var(--primary); background:rgba(255,0,110,0.1); box-shadow:var(--glow); }
+        .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; background:rgba(255,255,255,0.03); border-radius:18px; padding:6px; width:100%; max-width:700px; margin-bottom:20px; border:1px solid rgba(255,255,255,0.1); }
+        .tab { text-align:center; padding:12px 0; cursor:pointer; border-radius:12px; color:var(--sub-text); font-weight:bold; font-size:0.85em; transition:0.3s; }
+        .tab.active { background:var(--primary); color:#fff; box-shadow:var(--glow); transform:scale(1.05); }
+        .mood-selector { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:25px; width:100%; max-width:700px; justify-content:center; }
+        .mood-btn { background:rgba(255,255,255,0.05); border:1px solid var(--sub-text); color:var(--sub-text); padding:10px; border-radius:20px; font-size:0.85em; cursor:pointer; flex:1; transition:0.3s; font-weight:bold; }
+        .mood-btn.active { background:rgba(255,0,110,0.15); border-color:var(--primary); color:#fff; box-shadow:var(--glow); transform:scale(1.05); }
+        .card { background:var(--card-bg); border-radius:30px; padding:30px 25px; text-align:center; border:1px solid rgba(255,255,255,0.05); min-height:550px; width:100%; max-width:700px; display:flex; flex-direction:column; justify-content:center; align-items:center; box-shadow:0 20px 50px rgba(0,0,0,0.5); margin-bottom:25px; position:relative; transition:0.3s; box-sizing:border-box; }
+        .card.pulse { animation:hb 0.4s; border-color:var(--primary); box-shadow:0 0 30px var(--primary); }
+        @keyframes hb { 0%{transform:scale(1);} 50%{transform:scale(1.03);} 100%{transform:scale(1);} }
+        .icon-large { font-size:4.5em; margin-bottom:10px; filter:drop-shadow(0 0 10px rgba(255,255,255,0.2)); }
+        .name-large { font-size:1.8em; font-weight:bold; color:var(--primary); margin-bottom:8px; text-shadow:0 0 10px rgba(255,0,110,0.3); }
+        .desc-text { font-size:1em; color:var(--sub-text); margin-bottom:15px; min-height:40px; line-height:1.6; }
+        .step-row { display:flex; margin-bottom:15px; background:rgba(255,255,255,0.02); padding:15px; border-radius:16px; border-left:3px solid #444; align-items:flex-start; }
+        .step-row.step-1 { border-color:var(--secondary); background:linear-gradient(90deg, rgba(131,56,236,0.1), transparent); }
+        .step-row.step-2 { border-color:var(--primary); background:linear-gradient(90deg, rgba(255,0,110,0.1), transparent); }
+        .step-row.step-3 { border-color:var(--accent); }
+        .step-row.step-4 { border-color:var(--gold); }
+        .step-time { font-size:0.75em; color:var(--sub-text); width:45px; flex-shrink:0; font-weight:bold; text-align:center; opacity:0.7; margin-top:5px; }
+        .step-content { flex:1; margin-left:10px; }
+        .step-title { font-size:0.7em; color:var(--sub-text); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+        .step-item-group { margin-bottom:12px; }
+        .step-main { font-size:1.1em; font-weight:bold; color:var(--text); display:flex; align-items:center; gap:8px; margin-bottom:4px; }
+        .step-desc { font-size:0.85em; color:#d4a5b5; line-height:1.4; padding-left:2px; }
+        .step-stats-box { font-size:0.8em; margin-top:6px; display:flex; gap:12px; padding-left:2px; font-weight:bold; }
+        .reroll-btn { background:transparent; border:1px solid rgba(255,255,255,0.1); color:var(--sub-text); width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-left:auto; font-size:0.8em; }
+        .timer-box, .buff-box { background:rgba(255,255,255,0.03); padding:15px; border-radius:16px; border:1px dashed rgba(255,255,255,0.2); width:90%; margin-top:10px; display:none; }
+        .timer-display { font-size:2.2em; font-family:monospace; font-weight:bold; color:var(--primary); margin:10px 0; text-shadow:0 0 10px rgba(255,0,110,0.5); }
+        .timer-btn { background:#333; color:#fff; border:none; padding:8px 20px; border-radius:25px; cursor:pointer; transition:0.3s; }
+        .timer-btn.active { background:var(--primary); box-shadow:var(--glow); }
+        .buff-box { border-color:var(--primary); background:rgba(255,0,110,0.05); text-align:left; }
+        .stats-grid { display:grid; grid-template-columns:1fr 1fr 1fr; width:100%; gap:10px; background:rgba(255,255,255,0.03); padding:15px; border-radius:15px; margin-top:auto; display:none; opacity:0; transition:0.3s; }
+        .stat-item { display:flex; flex-direction:column; text-align:center; }
+        .stat-val { font-size:1.1em; font-weight:bold; margin-top:5px; }
+        #spin-btn { background:linear-gradient(135deg,var(--primary),var(--secondary)); color:#fff; border:none; padding:20px; width:100%; max-width:700px; border-radius:50px; font-size:1.4em; font-weight:bold; cursor:pointer; box-shadow:0 10px 30px rgba(255,0,110,0.4); margin-bottom:30px; letter-spacing:1px; transition:0.2s; }
+        #spin-btn:active { transform:scale(0.96); }
+        .list-section { width:100%; max-width:700px; }
+        .sub-nav { display:flex; gap:10px; margin-bottom:15px; justify-content:center; }
+        .sub-btn { background:transparent; border:1px solid rgba(255,255,255,0.2); color:var(--sub-text); padding:8px 18px; border-radius:20px; cursor:pointer; font-size:0.9em; }
+        .sub-btn.active { background:rgba(255,255,255,0.1); color:#fff; border-color:#fff; }
+        .filter-bar { display:flex; gap:8px; margin-bottom:15px; overflow-x:auto; padding-bottom:5px; white-space:nowrap; }
+        .filter-btn { background:rgba(255,255,255,0.05); color:var(--sub-text); border:1px solid transparent; padding:6px 14px; border-radius:20px; font-size:0.85em; cursor:pointer; transition:0.2s; flex-shrink:0; }
+        .filter-btn.active { background:var(--text); color:#000; font-weight:bold; border-color:#fff; }
+        .list-item { background:rgba(255,255,255,0.03); border-bottom:1px solid rgba(255,255,255,0.05); overflow:hidden; margin-bottom:2px; border-radius:8px; }
+        .list-head { display:flex; align-items:center; padding:18px; cursor:pointer; }
+        .checkbox { width:24px; height:24px; border:2px solid var(--sub-text); border-radius:50%; margin-right:15px; display:flex; align-items:center; justify-content:center; font-size:14px; color:transparent; transition:0.2s; }
+        .checkbox.checked { background:var(--primary); border-color:var(--primary); color:#fff; box-shadow:0 0 10px var(--primary); }
+        .list-body { max-height:0; overflow:hidden; transition:0.3s ease; background:rgba(0,0,0,0.2); color:var(--sub-text); font-size:0.95em; padding:0 18px; opacity:0; }
+        .list-body.open { max-height:600px; padding:18px; opacity:1; padding-bottom:20px; }
+        .weight-control { margin-top:15px; padding-top:15px; border-top:1px solid rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:space-between; }
+        .range-slider { flex:1; margin:0 15px; accent-color:var(--primary); height:6px; background:rgba(255,255,255,0.1); border-radius:3px; outline:none; -webkit-appearance:none; }
+        .range-slider::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:var(--primary); cursor:pointer; box-shadow:0 0 10px rgba(255,0,110,0.6); }
+        .weight-badge { background:var(--secondary); color:#fff; padding:2px 8px; border-radius:10px; font-size:0.8em; font-weight:bold; }
+        .fav-btn { background:transparent; border:none; font-size:1.4em; cursor:pointer; margin-left:10px; filter:grayscale(1); transition:0.2s; opacity:0.5; }
+        .fav-btn.active { filter:grayscale(0); transform:scale(1.2); opacity:1; }
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:1000; align-items:center; justify-content:center; backdrop-filter:blur(8px); }
+        .modal-content { background:#1a1a1a; padding:25px; border-radius:25px; width:85%; max-width:350px; border:1px solid var(--secondary); box-shadow:0 0 30px rgba(131,56,236,0.3); max-height:85vh; overflow-y:auto; }
+        .premium-dialog { background:linear-gradient(145deg, #1e1821, #120f14); border:1px solid #333; padding:35px 25px; border-radius:30px; box-shadow:0 20px 50px rgba(0,0,0,0.8); }
+        .form-control { width:100%; padding:12px; border-radius:10px; border:1px solid #444; background:#222; color:#fff; margin-top:5px; box-sizing:border-box; }
+        .btn-group { display:flex; gap:10px; margin-top:25px; }
+        .btn-save, .btn-cancel { flex:1; border:none; padding:12px; border-radius:12px; font-weight:bold; cursor:pointer; transition:0.2s; }
+        .btn-save { background:var(--primary); color:#fff; } .btn-cancel { background:#333; color:#fff; }
+        .add-btn { width:100%; padding:18px; background:rgba(255,255,255,0.03); border:2px dashed rgba(255,255,255,0.1); color:var(--sub-text); margin-top:15px; border-radius:15px; cursor:pointer; transition:0.2s; }
+        .star-rating { font-size:2.5em; color:#666; cursor:pointer; transition:0.2s; } .star-rating.active { color:var(--gold); text-shadow:0 0 10px rgba(255,190,11,0.5); }
+        .cal-wrapper { background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.05); border-radius:20px; padding:15px; margin-bottom:20px; width:100%; }
+        .cal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; color:var(--gold); font-weight:bold; }
+        .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; }
+        .cal-day-name { font-size:0.7em; color:var(--sub-text); padding-bottom:5px; }
+        .cal-day { height:68px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; border-radius:12px; font-size:0.85em; position:relative; cursor:pointer; border:1px solid transparent; padding-top:5px; background:rgba(255,255,255,0.02); overflow:hidden; }
+        .cal-day .date-num { z-index:2; font-weight:bold; text-shadow:0 0 5px rgba(0,0,0,0.8); margin-bottom:auto; }
+        .cal-day.active { border-color:rgba(255,255,255,0.1); } .cal-day.selected { border-color:var(--cyan); box-shadow:0 0 15px var(--cyan); z-index:5; }
+        .badge-container { display:flex; justify-content:center; gap:2px; margin-bottom:5px; font-size:1.1em; text-shadow:0 0 5px rgba(0,0,0,0.8); }
+        .achv-progress-container { background:rgba(255,255,255,0.05); padding:18px; border-radius:20px; margin-bottom:20px; text-align:center; border:1px solid rgba(255,255,255,0.1); }
+        .achv-progress-bar-fill { height:10px; background:linear-gradient(90deg,var(--primary),var(--gold)); border-radius:5px; transition:width 0.8s; box-shadow:0 0 15px var(--gold); }
+        .achv-card { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); border-radius:15px; padding:15px; margin-bottom:12px; display:flex; flex-direction:column; gap:8px; position:relative; overflow:hidden; }
+        .achv-card.unlocked { background:rgba(0,229,255,0.05); border-color:var(--cyan); box-shadow:0 0 10px rgba(0,229,255,0.2); }
+        .achv-card.gold { border-color:var(--gold); background:rgba(255,190,11,0.05); box-shadow:0 0 15px rgba(255,190,11,0.3); }
+        .achv-card.legend { border-color:var(--primary); background:rgba(255,0,110,0.05); box-shadow:0 0 20px rgba(255,0,110,0.4); }
+        .achv-title { font-weight:bold; font-size:1em; color:var(--sub-text); } .unlocked .achv-title { color:#fff; text-shadow:0 0 5px rgba(255,255,255,0.5); }
+        .achv-date { font-size:0.7em; color:var(--cyan); background:rgba(0,229,255,0.1); padding:2px 8px; border-radius:10px; }
+        .achv-desc { font-size:0.8em; color:#777; line-height:1.4; } .unlocked .achv-desc { color:#d4a5b5; }
+        .toast-notification { position:fixed; top:-100px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.85); border:1px solid var(--cyan); color:#fff; padding:16px 25px; border-radius:30px; box-shadow:0 10px 30px rgba(0,229,255,0.3); z-index:10010; display:flex; flex-direction:column; align-items:center; transition:top 0.4s; text-align:center; min-width:250px; backdrop-filter:blur(10px); }
+        .toast-notification.achv-toast { border-color:var(--gold); box-shadow:0 10px 30px rgba(255,190,11,0.4); } .toast-notification.show { top:30px; }
+        .acc-body { max-height:0; overflow:hidden; transition:max-height 0.4s ease,opacity 0.4s ease,margin-top 0.4s ease; opacity:0; margin-top:0; }
+        .acc-body.open { max-height:600px; opacity:1; margin-top:6px; }
+        .dash-card { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); border-radius:20px; padding:20px; margin-bottom:15px; width:100%; box-sizing:border-box; }
+        .dash-title { font-size:1.1em; color:var(--gold); font-weight:bold; margin-bottom:15px; border-bottom:1px dashed rgba(255,190,11,0.3); padding-bottom:10px; display:flex; align-items:center; gap:8px;}
+        .donut-container { display:flex; align-items:center; justify-content:space-around; }
+        .donut-chart { width:120px; height:120px; border-radius:50%; display:flex; align-items:center; justify-content:center; position:relative; box-shadow:0 0 20px rgba(0,0,0,0.5); }
+        .donut-inner { width:85px; height:85px; background:var(--card-bg); border-radius:50%; display:flex; align-items:center; justify-content:center; flex-direction:column; font-weight:bold; z-index:2; box-shadow:inset 0 0 10px rgba(0,0,0,0.8); }
+        .donut-legend { font-size:0.85em; display:flex; flex-direction:column; gap:8px; text-align:left; }
+        .legend-dot { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:8px; }
+        .bar-row { display:flex; align-items:center; margin-bottom:12px; font-size:0.9em; }
+        .bar-label { width:120px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text); }
+        .bar-track { flex:1; height:12px; background:rgba(255,255,255,0.05); border-radius:6px; overflow:hidden; margin:0 10px; }
+        .bar-fill { height:100%; background:linear-gradient(90deg,transparent,var(--cyan)); border-radius:6px; box-shadow:0 0 10px rgba(0,229,255,0.5); }
+        .bar-val { width:35px; text-align:right; color:var(--cyan); font-weight:bold; }
+        .stat-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+        .stat-box { background:rgba(0,0,0,0.3); padding:15px; border-radius:15px; text-align:center; border:1px solid rgba(255,255,255,0.05); }
+        .dry-spell-box { background:rgba(255,0,110,0.05); border:1px dashed var(--primary); padding:20px; border-radius:20px; text-align:center; }
+        .dry-spell-box.danger { background:rgba(251,86,7,0.1); border-color:var(--accent); box-shadow:0 0 20px rgba(251,86,7,0.3); animation:pulse-danger 2s infinite; }
+        .dry-days { font-size:3em; font-weight:bold; font-family:monospace; color:var(--primary); margin:5px 0; }
+        .danger .dry-days { color:var(--accent); text-shadow:0 0 15px var(--accent); }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="toast-notification"><div id="toast-title" style="font-size:1em; font-weight:bold; color:#fff;">通知</div></div>
+
+    <div class="top-bar">
+        <button class="icon-btn" id="oled-btn" onclick="toggleOLED()">🌑 OLED</button>
+        <button class="icon-btn" onclick="showRecordView()">📖 日記</button>
+        <button class="icon-btn" style="border-color:var(--gold); color:var(--gold);" onclick="showAchievementsView()">🏆 勳章</button>
+        <button class="icon-btn" style="border-color:var(--cyan); color:var(--cyan);" onclick="showDashboardView()">📊 戰表</button>
+        <button class="icon-btn" onclick="openBackupModal()">⚙️ 設定</button>
+    </div>
+
+    <div class="tabs">
+        <div class="tab" onclick="setMode('foreplay', this)">挑逗</div>
+        <div class="tab" onclick="setMode('bed', this)">纏綿</div>
+        <div class="tab" onclick="setMode('quick', this)">速愛</div>
+        <div class="tab active" onclick="setMode('playlist', this)">套餐</div>
+    </div>
+
+    <button id="spin-btn" onclick="spin()">✨ 生成完美套餐</button>
+
+    <div class="mood-selector" id="mood-selector">
+        <div style="display: flex; gap: 8px; width: 100%;">
+            <button class="mood-btn active" onclick="setMood('random', this)">🎲 隨機</button>
+            <button class="mood-btn" onclick="setMood('lazy', this)">☁️ 慵懶</button>
+            <button class="mood-btn" onclick="setMood('wild', this)">🔥 榨乾</button>
+            <button class="mood-btn" onclick="setMood('fav', this)">❤️ 最愛</button>
+        </div>
+        <button class="mood-btn" id="skip-foreplay-btn" style="width: 100%; flex: unset; border-color: var(--accent); color: var(--accent); margin-top: 5px;" onclick="toggleSkip()">⏭️ 直奔主題 (略過前奏)</button>
+    </div>
+
+    <div class="card" id="card">
+        <div id="default-view" style="width:100%">
+            <div class="icon-large" id="d-icon">🎭</div>
+            <div class="name-large"><span id="d-name">完美套餐</span><span id="d-heart" style="display:none;">❤️</span></div>
+            <div class="desc-text" id="d-desc">從前戲到溫存的完整劇本。</div>
+            <button class="add-btn" id="open-saved-btn" style="margin-top:20px; border-color:var(--gold); color:var(--gold); box-shadow: 0 0 10px rgba(255,190,11,0.2);" onclick="showSavedScripts()">📂 打開專屬套餐庫</button>
+        </div>
+
+        <div id="saved-scripts-view" style="width:100%; display:none; padding-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;"><h3 style="color:var(--gold); margin:0;">⭐ 專屬套餐庫</h3><button class="icon-btn" onclick="setMode('playlist', document.querySelectorAll('.tab')[3])">返回</button></div>
+            <div id="saved-scripts-list"></div>
+        </div>
+        
+        <div id="record-view" style="width:100%; display:none; padding-bottom:20px; text-align:left;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;"><h3 style="color:var(--cyan); margin:0;">📖 實戰圖鑑日記</h3><button class="icon-btn" onclick="setMode(currentMode, document.querySelectorAll('.tab')[['foreplay','bed','quick','playlist'].indexOf(currentMode)])">返回</button></div>
+            <div id="record-stats-board"></div>
+            <div class="cal-wrapper">
+                <div class="cal-header"><button class="icon-btn" style="border:none;" onclick="changeCalMonth(-1)">◀</button><span id="cal-month-label"></span><button class="icon-btn" style="border:none;" onclick="changeCalMonth(1)">▶</button></div>
+                <div id="cal-monthly-stats" style="text-align:center; font-size:0.85em; color:var(--gold); margin-bottom:5px; font-weight:bold;"></div>
+                <div class="cal-grid"><div class="cal-day-name">日</div><div class="cal-day-name">一</div><div class="cal-day-name">二</div><div class="cal-day-name">三</div><div class="cal-day-name">四</div><div class="cal-day-name">五</div><div class="cal-day-name">六</div></div>
+                <div class="cal-grid" id="cal-days-container"></div>
+                <div style="display:flex; justify-content:center; gap:10px; margin-top:12px;"><button class="icon-btn" style="border-color:var(--gold); color:var(--gold);" onclick="document.getElementById('legend-modal').style.display='flex'">❓ 徽章圖鑑</button><button id="clear-date-btn" style="display:none; border-color:var(--sub-text); color:var(--sub-text);" class="icon-btn" onclick="filterByDate(null)">❌ 取消篩選</button></div>
+            </div>
+            <div class="filter-bar" id="record-filter-bar"><button class="filter-btn active" id="rf-all" onclick="applyRecordFilter('all', this)">全部</button><button class="filter-btn" style="color:var(--gold)" onclick="applyRecordFilter('5star', this)">⭐ 5星滿分</button><button class="filter-btn" style="color:var(--primary)" onclick="applyRecordFilter('mi', this)">🌸 咪高潮</button></div>
+            <div id="record-list"></div>
+            <button id="load-more-btn" class="add-btn" style="display:none;" onclick="loadMoreRecords()">⬇️ 載入更早的紀錄</button>
+            <button class="add-btn" style="border-color:var(--cyan); color:var(--cyan);" onclick="openManualModal()">➕ 手動補登戰績</button>
+        </div>
+
+        <div id="achievements-view" style="width:100%; display:none; padding-bottom:20px; text-align:left;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;"><h3 style="color:var(--gold); margin:0;">🏆 戰績勳章牆</h3><button class="icon-btn" onclick="setMode(currentMode, document.querySelectorAll('.tab')[['foreplay','bed','quick','playlist'].indexOf(currentMode)])">返回</button></div>
+            <div class="achv-progress-container"><div class="achv-progress-label">🏆 總完成度 <span id="achv-progress-text">0 / 39</span></div><div class="achv-progress-bar-bg"><div id="achv-progress-bar" class="achv-progress-bar-fill" style="width: 0%;"></div></div></div>
+            <div class="analysis-box" style="background:rgba(255,0,110,0.05); border:1px dashed var(--primary); padding:15px; border-radius:15px; margin-bottom:20px;"><div style="color:var(--primary); font-weight:bold; font-size:0.9em; margin-bottom:5px;">💡 金手指勝率分析</div><div id="win-rate-content" style="font-size:0.85em; color:#ddd; line-height:1.5;"></div></div>
+            <div class="filter-bar"><button class="filter-btn active" onclick="renderAchievementsList('all', null, this)">全部</button><button class="filter-btn" style="color:#d4a5b5;" onclick="renderAchievementsList('tier', 1, this)">🥉 銅牌</button><button class="filter-btn" style="color:#ccc;" onclick="renderAchievementsList('tier', 2, this)">🥈 銀牌</button><button class="filter-btn" style="color:var(--gold);" onclick="renderAchievementsList('tier', 3, this)">🥇 金牌</button><button class="filter-btn" style="color:var(--cyan);" onclick="renderAchievementsList('tier', 4, this)">👑 傳說</button></div>
+            <div id="achievements-list"></div>
+        </div>
+
+        <div id="dashboard-view" style="width:100%; display:none; padding-bottom:20px; text-align:left;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;"><h3 style="color:var(--cyan); margin:0;">📊 生涯戰績大數據</h3><button class="icon-btn" onclick="setMode(currentMode, document.querySelectorAll('.tab')[['foreplay','bed','quick','playlist'].indexOf(currentMode)])">返回</button></div>
+            <div id="dash-content"></div>
+        </div>
+
+        <div id="playlist-view" style="width:100%; display:none; text-align:left;">
+            <div class="step-row step-1" id="step-foreplay"><div class="step-time">前奏<br>15m</div><div class="step-content"><div class="step-title">Foreplay / 升溫</div><div class="step-item-group"><div class="step-main"><span id="pl-f1-name"></span> <button class="reroll-btn" onclick="reroll('f1')">↻</button></div><div class="step-desc" id="pl-f1-desc"></div></div><div class="step-item-group" style="margin-top:10px;"><div class="step-main"><span id="pl-f2-name"></span> <button class="reroll-btn" onclick="reroll('f2')">↻</button></div><div class="step-desc" id="pl-f2-desc"></div></div></div></div>
+            <div class="step-row step-2" id="step-mid-finish" style="display:none; border-color:var(--cyan);"><div class="step-time" style="color:var(--cyan);">釋放<br>💦</div><div class="step-content"><div class="step-title" style="color:var(--cyan);">First Finish / 中場釋放</div><div class="step-item-group"><div class="step-main"><span id="pl-mid-finish-name"></span> <button class="reroll-btn" onclick="reroll('mid-finish')">↻</button></div><div class="step-desc" id="pl-mid-finish-desc"></div></div></div></div>
+            <div class="step-row step-3"><div class="step-time">正戲<br>∞</div><div class="step-content"><div class="step-title">Main Event / 深入</div><div class="step-item-group"><div class="step-main"><span id="pl-main-name"></span> <button class="reroll-btn" onclick="reroll('main')">↻</button></div><div class="step-desc" id="pl-main-desc"></div><div class="step-stats-box" id="pl-main-stats"></div></div><div class="step-item-group" style="margin-top:10px; border-top:1px dashed #444; padding-top:8px;"><div class="step-main" style="color:var(--primary)">🎯 附加挑戰</div><div class="step-desc" id="pl-buff-desc"></div></div></div></div>
+            <div class="step-row step-4"><div class="step-time">溫存<br>5m</div><div class="step-content"><div class="step-title">Aftercare / 餘韻</div><div class="step-item-group"><div class="step-main"><span id="pl-after-name"></span> <button class="reroll-btn" onclick="reroll('after')">↻</button></div><div class="step-desc" id="pl-after-desc"></div></div></div></div>
+            <div id="radar-box" style="background:rgba(255,190,11,0.05); border:1px dashed var(--gold); padding:15px; border-radius:16px; margin-top:20px; display:none;"><div style="color:var(--gold); font-weight:bold; margin-bottom:5px;">📡 系統分析報告</div><div id="radar-comment" style="font-size:0.9em; color:#ddd; line-height:1.5;"></div></div>
+            <div style="display:flex; gap:10px; margin-top:20px;" id="playlist-action-btns"><button class="add-btn" id="round2-btn" style="flex:1; border-color:var(--primary); color:var(--primary);" onclick="confirmRound2()">🔥 殘血再戰</button><button class="add-btn" id="save-script-btn" style="flex:1; border-color:var(--gold); color:var(--gold);" onclick="saveCurrentScript()">⭐ 收藏</button><button class="add-btn" style="flex:1; border-color:var(--cyan); color:var(--cyan);" onclick="openRecordModal()">✅ 記錄實戰</button></div>
+        </div>
+
+        <div id="combo-view" style="width:100%; display:none;">
+            <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:15px; border-left:4px solid var(--secondary); margin-bottom:15px; text-align:left;"><div style="font-size:2em;" id="c1-icon"></div><div style="font-weight:bold; font-size:1.2em; color:#fff;" id="c1-name"></div><div style="font-size:0.9em; color:var(--sub-text);" id="c1-desc"></div></div>
+            <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:15px; border-left:4px solid var(--primary); margin-bottom:15px; text-align:left;"><div style="font-size:2em;" id="c2-icon"></div><div style="font-weight:bold; font-size:1.2em; color:#fff;" id="c2-name"></div><div style="font-size:0.9em; color:var(--sub-text);" id="c2-desc"></div></div>
+            <div id="c-finish-box" style="background:rgba(0,229,255,0.1); padding:15px; border-radius:15px; border-left:4px solid var(--cyan); text-align:left; display:none; position:relative;"><div style="font-size:2em;" id="c-finish-icon"></div><div style="font-weight:bold; color:var(--cyan);">💦 釋放位置：<span id="c-finish-name" style="color:#fff;"></span></div><div style="font-size:0.9em; color:var(--sub-text);" id="c-finish-desc"></div><button class="reroll-btn" onclick="reroll('finish')" style="position:absolute; right:15px; top:15px;">↻</button></div>
+        </div>
+
+        <div class="timer-box" id="timer-box"><div style="font-size:0.8em; color:var(--sub-text);">建議時間</div><div class="timer-display" id="timer-val">00:00</div><button class="timer-btn" id="timer-ctrl" onclick="toggleTimer()">▶ 開始計時</button></div>
+        <div class="buff-box" id="buff-box"><div style="color:var(--primary); font-weight:bold;">🎯 附加挑戰</div><div style="font-weight:bold; font-size:1.3em; color:#fff;" id="buff-title"></div><div style="font-size:0.95em; color:#ddd;" id="buff-desc"></div></div>
+        <div class="stats-grid" id="stats-box"><div class="stat-item"><span style="font-size:0.7em; color:var(--sub-text);">體力消耗</span><span class="stat-val" style="color:#ffbe0b;" id="s-stam"></span></div><div class="stat-item"><span style="font-size:0.7em; color:var(--sub-text);">操作難度</span><span class="stat-val" style="color:#fff;" id="s-diff"></span></div><div class="stat-item"><span style="font-size:0.7em; color:var(--sub-text);">愉悅指數</span><span class="stat-val" style="color:var(--primary);" id="s-pleasure"></span></div></div>
+        <div id="single-radar-box" style="background:rgba(255,190,11,0.05); border:1px dashed var(--gold); padding:12px; border-radius:12px; margin-top:15px; text-align:left; display:none; width:100%;"><div id="single-radar-comment" style="font-size:0.85em; color:#ddd;"></div></div>
+        <div id="single-action-btns" style="width:100%; display:none; margin-top:15px;"><button class="add-btn" style="border-color:var(--cyan); color:var(--cyan);" onclick="openRecordModal()">✅ 記錄本次實戰</button></div>
+    </div>
+
+    <div class="list-section" id="bottom-list-section">
+        <div class="sub-nav" id="sub-nav"><button class="sub-btn active" id="btn-pose">設定項目</button><button class="sub-btn" id="btn-buff">設定挑戰</button></div>
+        <div class="filter-bar" id="filter-bar"></div>
+        <div id="list-container"></div>
+        <button class="add-btn" onclick="openAddModal()">+ 加入妳的小秘密</button>
+    </div>
+
+    <div class="modal" id="custom-dialog"><div class="modal-content premium-dialog" style="text-align:center;"><div id="cd-icon" style="font-size:3.5em; margin-bottom:10px;">⚠️</div><h3 id="cd-title" style="color:var(--primary);">標題</h3><div id="cd-msg" style="color:#ddd; margin-bottom:25px;">訊息</div><div class="btn-group"><button class="btn-cancel" id="cd-cancel" onclick="closeCustomDialog()">取消</button><button class="btn-save" id="cd-confirm" onclick="executeConfirm()">確定</button></div></div></div>
+    <div class="modal" id="custom-prompt"><div class="modal-content premium-dialog" style="text-align:center;"><h3 id="cp-title" style="color:var(--gold);">標題</h3><input type="text" id="cp-input" class="form-control" style="text-align:center; margin:15px 0;"><div class="btn-group"><button class="btn-cancel" onclick="document.getElementById('custom-prompt').style.display='none'">取消</button><button class="btn-save" id="cp-confirm" style="background:var(--gold); color:#000;">儲存</button></div></div></div>
+    <div class="modal" id="add-modal"><div class="modal-content"><h3 style="margin-top:0; color:var(--primary)">新增自訂項目</h3><div class="form-group"><label style="color:#aaa; font-size:0.9em;">名稱</label><input type="text" id="new-name" class="form-control"></div><div class="form-group"><label style="color:#aaa; font-size:0.9em;">圖示 (Emoji)</label><input type="text" id="new-icon" class="form-control" placeholder="🧸"></div><div class="form-group"><label style="color:#aaa; font-size:0.9em;">情境描述</label><input type="text" id="new-desc" class="form-control"></div><div id="foreplay-opts" style="display:none;"><div class="form-group"><select id="new-tag" class="form-control"><option value="A">🔴 進攻</option><option value="B">🔵 愛撫</option></select></div><div class="form-group"><select id="new-target" class="form-control"><option value="male">服務男</option><option value="female">服務女</option><option value="both">互惠</option></select></div></div><div class="btn-group"><button class="btn-cancel" onclick="closeAddModal()">取消</button><button class="btn-save" onclick="saveCustomItem()">儲存</button></div></div></div>
+    <div class="modal" id="backup-modal"><div class="modal-content"><h3 style="color:var(--primary)">⚙️ 設定</h3><textarea id="backup-code" class="form-control" rows="5"></textarea><div class="btn-group"><button class="btn-cancel" onclick="copyBackup()">📋 複製</button><button class="btn-save" onclick="importBackup()">📥 還原</button></div><hr style="border-top:1px dashed #444; margin:20px 0;"><button class="add-btn" style="border-color:#ff4444; color:#ff4444;" onclick="confirmFactoryReset()">⚠️ 恢復原廠設定</button><button class="add-btn" onclick="document.getElementById('backup-modal').style.display='none'">關閉</button></div></div>
+    <div class="modal" id="legend-modal"><div class="modal-content premium-dialog"><h3 style="color:var(--gold); text-align:center;">🏆 徽章圖鑑</h3><div style="color:var(--primary); font-weight:bold; margin-top:15px;">🌸 咪的高潮</div><div class="legend-grid"><div class="legend-lv">Lv1-5</div><div class="legend-icons">🌸🌺💐🎇🎆</div></div><div style="color:var(--accent); font-weight:bold; margin-top:15px;">🌋 你的內射</div><div class="legend-grid"><div class="legend-lv">Lv1-5</div><div class="legend-icons">🔥🧨💥🌋☢️</div></div><div style="color:var(--cyan); font-weight:bold; margin-top:15px;">💦 你的體外</div><div class="legend-grid"><div class="legend-lv">Lv1-5</div><div class="legend-icons">💧💦🌊⛲🌌</div></div><button class="add-btn" style="border-color:var(--gold); color:var(--gold); margin-top:25px;" onclick="document.getElementById('legend-modal').style.display='none'">知道了</button></div></div>
+    <div class="modal" id="record-modal"><div class="modal-content premium-dialog"><h3 style="color:var(--cyan); text-align:center;">✅ 記錄今晚激戰</h3><p id="record-summary-text" style="color:var(--sub-text); text-align:center;"></p><div id="record-finish-group" style="display:none; text-align:center; margin-top:20px;"><div style="color:var(--cyan); font-weight:bold;">💦 釋放次數</div><div style="display:flex; justify-content:center; gap:10px;"><div style="display:flex; flex-direction:column; align-items:center;"><span style="font-size:0.8em; color:var(--sub-text);">內射</span><div style="display:flex; align-items:center; gap:8px;"><button class="icon-btn" onclick="changeCount('in',-1)">-</button><span id="count-in" style="color:#fff; font-weight:bold;">1</span><button class="icon-btn" onclick="changeCount('in',1)">+</button></div></div><div style="display:flex; flex-direction:column; align-items:center;"><span style="font-size:0.8em; color:var(--sub-text);">體外</span><div style="display:flex; align-items:center; gap:8px;"><button class="icon-btn" onclick="changeCount('out',-1)">-</button><span id="count-out" style="color:#fff; font-weight:bold;">0</span><button class="icon-btn" onclick="changeCount('out',1)">+</button></div></div><div style="display:flex; flex-direction:column; align-items:center;"><span style="font-size:0.8em; color:var(--primary);">🌸 咪</span><div style="display:flex; align-items:center; gap:8px;"><button class="icon-btn" style="color:var(--primary);" onclick="changeCount('mi',-1)">-</button><span id="count-mi" style="color:var(--primary); font-weight:bold;">1</span><button class="icon-btn" style="color:var(--primary);" onclick="changeCount('mi',1)">+</button></div></div></div></div><div style="text-align:center; margin:20px 0;"><div style="font-size:0.8em; color:#888;">整體爽度</div><span class="star-rating active" onclick="setRating(1)">★</span><span class="star-rating active" onclick="setRating(2)">★</span><span class="star-rating active" onclick="setRating(3)">★</span><span class="star-rating active" onclick="setRating(4)">★</span><span class="star-rating active" onclick="setRating(5)">★</span></div><textarea id="record-note" class="form-control" rows="3" placeholder="寫下備註..."></textarea><div class="btn-group"><button class="btn-cancel" onclick="document.getElementById('record-modal').style.display='none'">取消</button><button class="btn-save" style="background:var(--cyan); color:#000;" onclick="saveRecord()">儲存</button></div></div></div>
+    <div class="modal" id="manual-modal"><div class="modal-content premium-dialog" style="text-align:left; padding:25px;"><h3 style="color:var(--cyan); text-align:center;">➕ 手動補登戰績</h3><input type="datetime-local" id="man-date" class="form-control" style="margin-bottom:15px;"><select id="man-mode" class="form-control" onchange="changeManualMode()"><option value="playlist">🎭 完美套餐</option><option value="bed">🔥 纏綿床戰</option><option value="quick">⚡ 速愛模式</option><option value="foreplay">🪶 挑逗模式</option></select><div id="man-f1-group"><label style="color:#aaa; font-size:0.8em;">前戲 1</label><select id="man-f1" class="form-control"></select></div><div id="man-f2-group"><label style="color:#aaa; font-size:0.8em;">前戲 2</label><select id="man-f2" class="form-control"></select></div><div id="man-main-group"><label style="color:#aaa; font-size:0.8em;">主軸</label><select id="man-main" class="form-control"></select></div><div id="man-buff-group"><label style="color:#aaa; font-size:0.8em;">挑戰</label><select id="man-buff" class="form-control"></select></div><div id="man-mid-group"><label style="color:#aaa; font-size:0.8em;">釋放</label><select id="man-mid" class="form-control"></select></div><div id="man-after-group"><label style="color:#aaa; font-size:0.8em;">溫存</label><select id="man-after" class="form-control"></select></div><div style="background:rgba(255,255,255,0.05); padding:10px; border-radius:10px; margin-top:15px; display:flex; justify-content:space-around; text-align:center;"><div><span style="font-size:0.7em; color:var(--sub-text);">內射</span><br><button class="icon-btn" style="display:inline;" onclick="changeManCount('in',-1)">-</button> <span id="m-count-in" style="color:#fff; font-weight:bold;">1</span> <button class="icon-btn" style="display:inline;" onclick="changeManCount('in',1)">+</button></div><div><span style="font-size:0.7em; color:var(--sub-text);">體外</span><br><button class="icon-btn" style="display:inline;" onclick="changeManCount('out',-1)">-</button> <span id="m-count-out" style="color:#fff; font-weight:bold;">0</span> <button class="icon-btn" style="display:inline;" onclick="changeManCount('out',1)">+</button></div><div><span style="font-size:0.7em; color:var(--primary);">咪</span><br><button class="icon-btn" style="display:inline; color:var(--primary);" onclick="changeManCount('mi',-1)">-</button> <span id="m-count-mi" style="color:var(--primary); font-weight:bold;">1</span> <button class="icon-btn" style="display:inline; color:var(--primary);" onclick="changeManCount('mi',1)">+</button></div></div><div style="text-align:center; margin:15px 0;"><span class="star-rating man-star active" onclick="setManRating(1)">★</span><span class="star-rating man-star active" onclick="setManRating(2)">★</span><span class="star-rating man-star active" onclick="setManRating(3)">★</span><span class="star-rating man-star active" onclick="setManRating(4)">★</span><span class="star-rating man-star active" onclick="setManRating(5)">★</span></div><textarea id="man-note" class="form-control" rows="2" placeholder="備註..."></textarea><div class="btn-group"><button class="btn-cancel" onclick="document.getElementById('manual-modal').style.display='none'">取消</button><button class="btn-save" style="background:var(--cyan); color:#000;" onclick="saveManualRecord()">儲存</button></div></div></div>
+
+<script>
+    // === ☁️ Firebase 雲端同步核心 ===
+    const firebaseConfig = {
+      apiKey: "AIzaSyCGtSPdBFBV4kLhv9_YJz2bBMEQcH-P5VE",
+      authDomain: "styletest-70d0d.firebaseapp.com",
+      databaseURL: "https://styletest-70d0d-default-rtdb.firebaseio.com",
+      projectId: "styletest-70d0d",
+      storageBucket: "styletest-70d0d.firebasestorage.app",
+      messagingSenderId: "346051882882",
+      appId: "1:346051882882:web:918f7955a0616528efa99b",
+      measurementId: "G-5W3WZ4K8W4"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const ROOM_ID = "mi_and_me_secret_room_v1";
+
+    // === 基礎資料 ===
+    const MI_BADGES=['🌸','🌺','💐','🎇','🎆'], IN_BADGES=['🔥','🧨','💥','🌋','☢️'], OUT_BADGES=['💧','💦','🌊','⛲','🌌'];
+    const D_F=[{id:'f1',name:"手指愛撫",icon:"✌️",desc:"男➜女 | 試探洞口",tag:'A',target:'female'},{id:'f2',name:"手部套弄",icon:"✊",desc:"女➜男 | 變換速度",tag:'A',target:'male'},{id:'f3',name:"胸部按摩",icon:"🤲",desc:"男➜女 | 揉捏敏感帶",tag:'B',target:'female'},{id:'f4',name:"深情接吻",icon:"💋",desc:"互相 | 感受呼吸",tag:'B',target:'both'},{id:'f5',name:"69 式互惠",icon:"🔄",desc:"互相 | 專注給予快感",tag:'A',target:'both'},{id:'f6',name:"口部服務(女)",icon:"👅",desc:"男➜女 | 專注舌頭",tag:'A',target:'female'},{id:'f7',name:"口部服務(男)",icon:"🍦",desc:"女➜男 | 嘗試深含",tag:'A',target:'male'},{id:'f8',name:"全身愛撫",icon:"💆",desc:"互相 | 單純肌膚觸感",tag:'B',target:'both'},{id:'f9',name:"耳朵與脖子",icon:"👂",desc:"互相 | 輕咬耳垂",tag:'B',target:'both'},{id:'f10',name:"互相脫衣",icon:"👙",desc:"互相 | 脫衣親吻",tag:'B',target:'both'}].map(x=>({...x,active:true,weight:1,isFav:false}));
+    const D_B=[{id:'b1',name:"深情傳教士",icon:"🛌",diff:1,stam:2,pleasure:4},{id:'b2',name:"高腳架橋",icon:"🧘‍♂️",diff:2,stam:2,pleasure:5},{id:'b3',name:"野性狗爬",icon:"🐕",diff:2,stam:3,pleasure:4},{id:'b4',name:"慵懶後入",icon:"💤",diff:1,stam:1,pleasure:4},{id:'b5',name:"側面相擁",icon:"🥄",diff:1,stam:1,pleasure:3},{id:'b6',name:"女帝騎乘",icon:"🤠",diff:2,stam:4,pleasure:5},{id:'b7',name:"床緣懸空",icon:"🪑",diff:1,stam:1,pleasure:4},{id:'b8',name:"直角坐姿",icon:"📐",diff:1,stam:2,pleasure:3},{id:'b9',name:"深層壓迫",icon:"🛏️",diff:2,stam:2,pleasure:5},{id:'b10',name:"床邊後入",icon:"🍑",diff:2,stam:3,pleasure:4},{id:'b11',name:"站立彎腰",icon:"🤸‍♀️",diff:2,stam:3,pleasure:4},{id:'b12',name:"坐姿傳教士",icon:"🧘‍♂️",diff:2,stam:2,pleasure:5}].map(x=>({...x,active:true,weight:1,isFav:false}));
+    const D_Q=[{id:'q1',name:"流理台激戰",icon:"🔲",diff:1,stam:2,pleasure:4},{id:'q2',name:"壁咚壓制",icon:"🧱",diff:2,stam:3,pleasure:4},{id:'q3',name:"王者寶座",icon:"🪑",diff:1,stam:2,pleasure:5},{id:'q4',name:"立姿抬腿",icon:"🦵",diff:2,stam:3,pleasure:4}].map(x=>({...x,active:true,weight:1,isFav:false}));
+    const D_C=[{id:'c1',name:"恣意妄為",desc:"無規則"},{id:'c2',name:"👑 絕對臣服",desc:"絕對服從"},{id:'c3',name:"🦁 束縛慾望",desc:"扣住雙手"},{id:'c4',name:"⏱️ 慢速折磨",desc:"動作放慢"},{id:'c5',name:"👀 黑暗感官(女)",desc:"女生眼罩"},{id:'c6',name:"👀 黑暗感官(男)",desc:"男生眼罩"},{id:'c7',name:"🤐 靜默歡愉",desc:"禁止說話"},{id:'c8',name:"🛑 聽令行事",desc:"需獲允許"}].map(x=>({...x,active:true,weight:1,isFav:false}));
+    const D_A=[{id:'a1',name:"互餵甘霖",icon:"🥤",desc:"用嘴餵水"},{id:'a2',name:"溫柔擦拭",icon:"🚿",desc:"熱毛巾擦拭"},{id:'a3',name:"餘韻擁抱",icon:"🫂",desc:"心跳重疊"},{id:'a4',name:"額頭輕吻",icon:"😽",desc:"無聲告白"},{id:'a5',name:"耳畔情話",icon:"💬",desc:"輕聲說話"}].map(x=>({...x,active:true,weight:1,isFav:false}));
+    const D_E=[{id:'e1',name:"口中接納",icon:"👅",desc:"Swallow"},{id:'e2',name:"雪白印記",icon:"🍒",desc:"Chest"},{id:'e3',name:"腹部作畫",icon:"🧴",desc:"Body"},{id:'e4',name:"掌心盛接",icon:"🖐️",desc:"Hand"},{id:'e5',name:"乾淨收尾",icon:"🧻",desc:"Tissue"}].map(x=>({...x,active:true,weight:1,isFav:false}));
+
+    let foreplayDB=[], bedDB=[], quickDB=[], buffDB=[], afterDB=[], finishDB=[];
+    let savedScripts=[], combatRecords=[];
+    let currentScriptData=null, currentSingleData=null, currentMode='playlist', currentListType='finish', currentMood='random', skipForeplay=false, currentRating=5;
+    let currentRecordFilter='all', currentRecordPage=1; const recordsPerPage=10;
+    let calCurrentYear=new Date().getFullYear(), calCurrentMonth=new Date().getMonth();
+    let countIn=1, countOut=0, countMi=1, manCountIn=1, manCountOut=0, manCountMi=1, manRating=5;
+    let audioCtx=null, isMusicPlaying=false, countdownTimer=null, timeLeft=0, isTimerRunning=false, isOLED=false, toastQueue=[], isToasting=false, currentConfirmCallback=null;
+    const $id = id => document.getElementById(id);
+
+    // === 同步與啟動邏輯 ===
+    window.onload = () => { loadData(); setMode('playlist'); };
+
+    function loadData() { 
+        const saved = localStorage.getItem('midnight_v7'); 
+        if(saved) { try { applyData(JSON.parse(saved)); } catch(e) { setupDefaultDB(); } } else { setupDefaultDB(); }
+
+        // 監聽 Firebase 雲端更新
+        db.ref('rooms/' + ROOM_ID).on('value', (snapshot) => {
+            const cloudData = snapshot.val();
+            // 雲端有資料，且時間戳較新，才執行覆蓋 (防打架)
+            if(cloudData && (!cloudData.lastUpdate || cloudData.lastUpdate > (window.lastLocalUpdate || 0))) {
+                console.log("☁️ 收到雲端更新！");
+                applyData(cloudData);
+                refreshCurrentView(); // 即時刷新目前畫面
+            }
+        });
+    }
+
+    function applyData(data) {
+        foreplayDB = mergeDB(D_F, data.foreplay); bedDB = mergeDB(D_B, data.bed); quickDB = mergeDB(D_Q, data.quick);
+        buffDB = mergeDB(D_C, data.buff); afterDB = mergeDB(D_A, data.after||[]); finishDB = mergeDB(D_E, data.finish||[]);
+        savedScripts = data.savedScripts||[]; combatRecords = data.combatRecords||[];
+        if(data.isOLED !== undefined) isOLED = data.isOLED; 
+    }
+
+    function setupDefaultDB() { applyData({foreplay:D_F, bed:D_B, quick:D_Q, buff:D_C, after:D_A, finish:D_E}); }
+
+    function mergeDB(def, sav) { 
+        if(!sav) return JSON.parse(JSON.stringify(def)); 
+        let res = JSON.parse(JSON.stringify(def)).map(d => { 
+            const s = sav.find(x=>x.id===d.id); 
+            return s ? {...d, active:s.active, weight:s.weight||1, isFav:s.isFav||false, stam:s.stam||d.stam, diff:s.diff||d.diff, pleasure:s.pleasure||d.pleasure, desc:s.desc||d.desc} : d;
+        }); 
+        sav.filter(x => x.id.toString().startsWith('u')).forEach(u => res.push(u)); 
+        return res; 
+    }
+
+    // 🔥 Firebase 救星：強制過濾掉討厭的 undefined 
+    function saveData() { 
+        window.lastLocalUpdate = Date.now(); 
+        const rawData = { foreplay:foreplayDB, bed:bedDB, quick:quickDB, buff:buffDB, after:afterDB, finish:finishDB, savedScripts, combatRecords, isOLED: document.body.classList.contains('oled'), lastUpdate: window.lastLocalUpdate }; 
+        
+        // 透過 stringify 洗掉所有的 undefined 空洞，Firebase 就不會生氣了！
+        const cleanData = JSON.parse(JSON.stringify(rawData));
+        
+        localStorage.setItem('midnight_v7', JSON.stringify(cleanData)); 
+        
+        db.ref('rooms/' + ROOM_ID).set(cleanData).catch(err => {
+            console.error("❌ 雲端同步失敗:", err);
+            showToast("⚠️ 同步失敗！請檢查 Firebase 規則是否為 true");
+        });
+    }
+
+    function refreshCurrentView() {
+        if($id('bottom-list-section').style.display !== 'none') renderList(currentListType, true);
+        if($id('dashboard-view').style.display === 'block') renderDashboard();
+        if($id('record-view').style.display === 'block') { renderCalendar(); renderRecords(true); }
+        if($id('achievements-view').style.display === 'block') { try { $id('win-rate-content').innerHTML = analyzeWinRate(); } catch(e){} try { renderAchievementsList('all'); } catch(e){} }
+        if($id('saved-scripts-view').style.display === 'block') renderSavedScripts();
+    }
+
+    // === 日期與聲音 ===
+    function parseDateString(dStr) { try { if(!dStr) return new Date(); let p=dStr.split(' '); let [Y,M,D]=p[0].split('/').map(Number); let [h,m]=(p[1]||"00:00").split(':').map(Number); return new Date(Y,M-1,D,h,m); } catch(e) { return new Date(); } }
+    function getSexDay(dStr) { let d=parseDateString(dStr); d.setHours(d.getHours()-5); return `${d.getFullYear()}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getDate().toString().padStart(2,'0')}`; }
+    function getHour(dStr) { return parseDateString(dStr).getHours(); }
+    function initAudio() { try { if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended')audioCtx.resume(); } catch(e){} }
+    function playSnd(type) { initAudio(); if(!audioCtx)return; const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.connect(g); g.connect(audioCtx.destination); if(type==='tap'){o.type='sine';o.frequency.setValueAtTime(400,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(150,audioCtx.currentTime+0.08);g.gain.setValueAtTime(0,audioCtx.currentTime);g.gain.linearRampToValueAtTime(0.2,audioCtx.currentTime+0.01);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.1);o.start();o.stop(audioCtx.currentTime+0.1);}else if(type==='heart'){o.type='sine';o.frequency.setValueAtTime(523.25,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(1046.5,audioCtx.currentTime+0.15);g.gain.setValueAtTime(0,audioCtx.currentTime);g.gain.linearRampToValueAtTime(0.2,audioCtx.currentTime+0.02);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.2);o.start();o.stop(audioCtx.currentTime+0.2);}else if(type==='slide'){o.type='square';o.frequency.setValueAtTime(800,audioCtx.currentTime);g.gain.setValueAtTime(0,audioCtx.currentTime);g.gain.linearRampToValueAtTime(0.05,audioCtx.currentTime+0.005);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.03);o.start();o.stop(audioCtx.currentTime+0.03);} }
+    function playTapSound(){playSnd('tap');} function playHeartSound(){playSnd('heart');} function playSliderSound(){playSnd('slide');}
+    function playWoodClick(f) { initAudio(); if(!audioCtx)return; const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type='sine'; o.frequency.setValueAtTime(f,audioCtx.currentTime); g.gain.setValueAtTime(0,audioCtx.currentTime); g.gain.linearRampToValueAtTime(0.3,audioCtx.currentTime+0.01); g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.1); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+0.1); }
+    function playSuccessChime() { try{ [523,659,784].forEach((f,i)=>setTimeout(()=>playWoodClick(f),i*150)); }catch(e){} }
+    function doHaptic(p) { try{ if(navigator.vibrate)navigator.vibrate(p); }catch(e){} }
+    function showToast(msg, isAchv=false) { toastQueue.push({msg, isAchv}); if(!isToasting) processToastQueue(); }
+    function processToastQueue() { if(toastQueue.length===0){isToasting=false;return;} isToasting=true; let tD=toastQueue.shift(); const t=$id('toast'); $id('toast-title').innerHTML=tD.msg; if(tD.isAchv)t.classList.add('achv-toast'); else t.classList.remove('achv-toast'); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); if(tD.isAchv){playHeartSound();setTimeout(()=>playWoodClick(800),200);} else playTapSound(); setTimeout(()=>{t.classList.remove('show');setTimeout(processToastQueue,400);}, 3000); }
+    function customConfirm(t,m,i,c,s=true) { playTapSound(); $id('cd-title').innerText=t; $id('cd-msg').innerHTML=m; $id('cd-icon').innerText=i||'⚠️'; $id('cd-cancel').style.display=s?'flex':'none'; $id('custom-dialog').style.display='flex'; currentConfirmCallback=c; }
+    function executeConfirm() { playTapSound(); $id('custom-dialog').style.display='none'; if(currentConfirmCallback) currentConfirmCallback(); }
+    function closeCustomDialog() { playTapSound(); $id('custom-dialog').style.display='none'; currentConfirmCallback=null; }
+    function customAlert(t,m,i) { customConfirm(t,m,i,null,false); }
+    function customPrompt(t, d, cb) { playTapSound(); $id('cp-title').innerText=t; $id('cp-input').value=d; $id('custom-prompt').style.display='flex'; $id('cp-confirm').onclick=()=>{ playTapSound(); let v=$id('cp-input').value.trim(); if(!v)return showToast('⚠️ 請輸入名稱！'); $id('custom-prompt').style.display='none'; cb(v); }; }
+
+    // === UI 操作與設定 ===
+    function stopTimer() { clearInterval(countdownTimer); isTimerRunning=false; if($id('timer-ctrl')){ $id('timer-ctrl').innerText='▶ 開始計時'; $id('timer-ctrl').classList.remove('active'); } }
+    function setupTimer() { timeLeft=15*60; updateTimerDisplay(); }
+    function toggleTimer() { playTapSound(); if(isTimerRunning) stopTimer(); else { isTimerRunning=true; $id('timer-ctrl').innerText='⏸ 暫停'; $id('timer-ctrl').classList.add('active'); countdownTimer=setInterval(()=>{ if(timeLeft>0){timeLeft--;updateTimerDisplay();}else{stopTimer();playSuccessChime();showToast("⏰ 時間到！",true);} },1000); } }
+    function updateTimerDisplay() { let m=Math.floor(timeLeft/60).toString().padStart(2,'0'), s=(timeLeft%60).toString().padStart(2,'0'); if($id('timer-val')) $id('timer-val').innerText=`${m}:${s}`; }
+    function toggleOLED() { playTapSound(); isOLED=!isOLED; document.body.classList.toggle('oled',isOLED); saveData(); }
+    function setMood(m, btn) { playTapSound(); currentMood=m; document.querySelectorAll('.mood-btn').forEach(b=>{if(b.id!=='skip-foreplay-btn')b.classList.remove('active');}); btn.classList.add('active'); }
+    function toggleSkip() { playTapSound(); skipForeplay=!skipForeplay; const b=$id('skip-foreplay-btn'); if(skipForeplay){b.classList.add('active'); b.style.background='var(--accent)'; b.style.color='#fff';}else{b.classList.remove('active'); b.style.background=''; b.style.color='';} }
+    function confirmRound2() { customConfirm('🔥 殘血再戰', '略過前奏，鎖定慵懶模式？', '🔥', () => { if(!skipForeplay)toggleSkip(); setMood('lazy', document.querySelectorAll('.mood-btn')[1]); $id('card').scrollIntoView({behavior:'smooth'}); setTimeout(()=>spin(),300); }); }
+    
+    function setMode(mode, targetTab) {
+        playTapSound(); currentMode=mode; document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); 
+        if(targetTab) targetTab.classList.add('active'); else document.querySelectorAll('.tab')[['foreplay','bed','quick','playlist'].indexOf(mode)].classList.add('active');
+        $id('bottom-list-section').style.display='block';
+        ['default-view','combo-view','playlist-view','timer-box','buff-box','stats-box','single-radar-box','saved-scripts-view','record-view','achievements-view','dashboard-view','single-action-btns'].forEach(id=>{if($id(id)){$id(id).style.display='none';$id(id).style.opacity=0;}});
+        $id('sub-nav').style.display='none'; $id('spin-btn').style.display='block'; $id('mood-selector').style.display=(mode==='playlist')?'flex':'none'; stopTimer();
+        $id('default-view').style.display='block'; $id('default-view').style.opacity=1; $id('open-saved-btn').style.display=(mode==='playlist')?'block':'none';
+        const dI=$id('d-icon'), dN=$id('d-name'), dD=$id('d-desc'), b=$id('spin-btn');
+        if(mode==='playlist'){dI.innerText='🎭'; dN.innerText='完美套餐'; dD.innerText='從前戲到溫存的完整劇本。'; b.innerText='✨ 生成完美套餐'; $id('sub-nav').style.display='flex'; showList('finish');}
+        else if(mode==='foreplay'){dI.innerText='🪶'; dN.innerText='挑逗模式'; dD.innerText='智慧組合兩種前戲技巧。'; b.innerText='🎲 抽取前戲組合'; $id('sub-nav').style.display='flex'; showList('foreplay');}
+        else{dI.innerText=(mode==='bed')?'🔥':'⚡'; dN.innerText=(mode==='bed')?'纏綿床戰':'速愛模式'; dD.innerText='隨機體位 + 附加挑戰。'; b.innerText='🎲 隨機抽選'; $id('sub-nav').style.display='flex'; showList(mode);}
+    }
+
+    // === 清單繪製與編輯 ===
+    function getCurrDB() { return currentListType==='foreplay'?foreplayDB : currentListType==='buff'?buffDB : currentListType==='after'?afterDB : currentListType==='finish'?finishDB : currentListType==='bed'?bedDB : quickDB; }
+    function showList(type) {
+        playTapSound(); if(currentMode==='playlist'){ type = ['pose','foreplay','bed','quick','finish'].includes(type)?'finish':'after'; } else if(currentMode==='foreplay'){ type = ['pose','foreplay'].includes(type)?'foreplay':'finish'; } else { type = ['pose','bed','quick'].includes(type)?currentMode:'buff'; }
+        currentListType=type; const b1=$id('btn-pose'), b2=$id('btn-buff');
+        if(b1&&b2){
+            b1.classList.remove('active'); b2.classList.remove('active');
+            if(currentMode==='playlist'){b1.innerText="釋放設定"; b1.onclick=()=>showList('finish'); b2.style.display='block'; b2.innerText="溫存設定"; b2.onclick=()=>showList('after'); if(type==='finish')b1.classList.add('active'); if(type==='after')b2.classList.add('active');}
+            else if(currentMode==='foreplay'){b1.innerText="前戲設定"; b1.onclick=()=>showList('foreplay'); b2.style.display='block'; b2.innerText="釋放設定"; b2.onclick=()=>showList('finish'); if(type==='foreplay')b1.classList.add('active'); if(type==='finish')b2.classList.add('active');}
+            else{b1.innerText="體位設定"; b1.onclick=()=>showList(currentMode); b2.style.display='block'; b2.innerText="挑戰設定"; b2.onclick=()=>showList('buff'); if(type===currentMode)b1.classList.add('active'); if(type==='buff')b2.classList.add('active');}
+        }
+        renderList(currentListType);
+    }
+
+    function renderList(type, skip=false) {
+        currentListType=type; const c=$id('list-container'); c.innerHTML=''; 
+        if(!skip){ let html = ''; if(!['finish','after'].includes(type)) { html += `<button class="filter-btn active" onclick="applyFilter('all', this)">全部</button><button class="filter-btn" style="color:var(--primary)" onclick="applyFilter('fav', this)">❤️ 最愛</button>`; if(type==='foreplay') html+=`<button class="filter-btn" onclick="applyFilter('hand', this)">🖐️ 手部</button><button class="filter-btn" onclick="applyFilter('mouth', this)">👅 口部</button><button class="filter-btn" onclick="applyFilter('hard', this)">🔴 進攻</button>`; else if(['bed','quick'].includes(type)) html+=`<button class="filter-btn" onclick="applyFilter('lazy', this)">🛌 慵懶</button><button class="filter-btn" onclick="applyFilter('spicy', this)">🔥 激情</button>`; else if(type==='buff') html+=`<button class="filter-btn" onclick="applyFilter('prop', this)">👀 道具/限制</button>`; } html += `<button class="filter-btn" style="color:var(--cyan); margin-left:auto; font-weight:bold;" onclick="toggleAllSelect()">☑️ 全選/全空</button>`; $id('filter-bar').innerHTML=html; }
+        getCurrDB().forEach((i, idx)=>{
+            const d=document.createElement('div'); d.className='list-item'; let e='';
+            if(['bed','quick'].includes(type)){ e=`<div style="margin-top:10px; padding-top:15px; border-top:1px dashed rgba(255,255,255,0.1);"><div style="display:flex; align-items:center; margin-bottom:12px;"><span style="font-size:0.9em; color:var(--sub-text); width:85px;">體力 ⚡ <span id="s-v-${idx}" style="color:#ffbe0b; font-weight:bold;">${i.stam||1}</span></span><input type="range" class="range-slider" min="1" max="5" value="${i.stam||1}" onchange="updateStat(${idx},'stam',this.value)" oninput="playSliderSound();$id('s-v-${idx}').innerText=this.value"></div><div style="display:flex; align-items:center; margin-bottom:12px;"><span style="font-size:0.9em; color:var(--sub-text); width:85px;">難度 ★ <span id="d-v-${idx}" style="color:#fff; font-weight:bold;">${i.diff||1}</span></span><input type="range" class="range-slider" min="1" max="5" value="${i.diff||1}" onchange="updateStat(${idx},'diff',this.value)" oninput="playSliderSound();$id('d-v-${idx}').innerText=this.value"></div><div style="display:flex; align-items:center; margin-bottom:12px;"><span style="font-size:0.9em; color:var(--sub-text); width:85px;">爽度 ❤️ <span id="p-v-${idx}" style="color:var(--primary); font-weight:bold;">${i.pleasure||3}</span></span><input type="range" class="range-slider" min="1" max="5" value="${i.pleasure||3}" onchange="updateStat(${idx},'pleasure',this.value)" oninput="playSliderSound();$id('p-v-${idx}').innerText=this.value"></div></div>`; }
+            if(type==='foreplay')e=`<div style="font-size:0.75em; color:#555; margin-top:3px;">標籤: ${i.tag==='A'?'🔴進攻':'🔵愛撫'} | 對象: ${i.target}</div>`;
+            let delBtn=i.id.toString().startsWith('u')?`<button style="width:100%; margin-top:10px; background:#333; border:1px solid #ff4444; color:#ff4444; padding:8px; border-radius:8px; cursor:pointer;" onclick="customConfirm('🗑️','確定刪除？','🗑️',()=>{$id('body-${idx}').parentElement.remove();getCurrDB().splice(${idx},1);saveData();})">🗑️ 刪除自訂項目</button>`:'';
+            d.innerHTML=`<div class="list-head" onclick="playTapSound(); this.nextElementSibling.classList.toggle('open');"><div class="checkbox ${i.active?'checked':''}" onclick="toggleActive(event, ${idx})">✔</div><div style="flex:1; font-weight:bold; margin-left:5px; color:${i.active?'#fff':'#666'}">${i.icon||'🎯'} ${i.name}</div><button class="fav-btn ${i.isFav?'active':''}" onclick="toggleFav(event, ${idx})">${i.isFav?'❤️':'🤍'}</button></div><div class="list-body" id="body-${idx}"><div style="line-height:1.4">${i.desc||''}</div>${e}<div class="weight-control"><span style="font-size:0.9em; color:var(--sub-text); width:85px;">機率: <span id="w-v-${idx}" class="weight-badge">${i.weight}x</span></span><input type="range" class="range-slider" min="1" max="5" value="${i.weight}" onchange="playTapSound();getCurrDB()[${idx}].weight=parseInt(this.value);saveData();" oninput="playSliderSound();$id('w-v-${idx}').innerText=this.value+'x'"></div>${delBtn}</div>`;
+            c.appendChild(d);
+        });
+    }
+
+    // 🔥 將渲染畫面提早，讓畫面「瞬間反應」，不再被網路卡住
+    // 恢復動畫效果：只改變當下按鈕的樣式，不瞬間重繪整個清單，讓動畫播完再存檔
+    function toggleFav(e, i) { 
+        playHeartSound(); e.stopPropagation(); 
+        getCurrDB()[i].isFav = !getCurrDB()[i].isFav; 
+        e.target.innerText = getCurrDB()[i].isFav ? '❤️' : '🤍'; 
+        e.target.classList.toggle('active'); 
+        doHaptic(50); 
+        saveData(); 
+    }
+
+    function toggleActive(e, i) { 
+        playTapSound(); e.stopPropagation(); 
+        getCurrDB()[i].active = !getCurrDB()[i].active; 
+        e.target.classList.toggle('checked'); 
+        // 同步文字顏色的變化
+        const textDiv = e.target.nextElementSibling;
+        if(textDiv) textDiv.style.color = getCurrDB()[i].active ? '#fff' : '#666';
+        doHaptic(20); 
+        saveData(); 
+    }
+    function updateStat(i, k, v) { playTapSound(); getCurrDB()[i][k]=parseInt(v); saveData(); }
+    function applyFilter(f, btn) { playTapSound(); if(btn) { document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); } getCurrDB().forEach(i=>{ if(f==='all') i.active=true; else if(f==='fav') i.active=i.isFav; else if(currentListType==='foreplay'){if(f==='hand')i.active=/手|掌|指|游離/.test(i.name); else if(f==='mouth')i.active=/口|吻|69|唇/.test(i.name); else if(f==='hard')i.active=(i.tag==='A');} else if(['bed','quick'].includes(currentListType)){if(f==='lazy')i.active=(i.stam<=1); else if(f==='spicy')i.active=(i.stam>=3||i.diff>=3);} else if(currentListType==='buff'){if(f==='prop')i.active=/眼罩|束縛|靜默|聽令/.test(i.name);} }); saveData(); renderList(currentListType, true); }
+    function toggleAllSelect() { playTapSound(); doHaptic(20); let db = getCurrDB(); let allA = db.every(i => i.active); db.forEach(i => i.active = !allA); renderList(currentListType, true); saveData(); }
+    
+    function openAddModal() { playTapSound(); $id('new-name').value = ''; $id('new-icon').value = ''; $id('new-desc').value = ''; if($id('foreplay-opts')) $id('foreplay-opts').style.display = (currentListType === 'foreplay') ? 'block' : 'none'; $id('add-modal').style.display = 'flex'; }
+    function closeAddModal() { playTapSound(); $id('add-modal').style.display = 'none'; }
+    function saveCustomItem() { playTapSound(); let n=$id('new-name').value.trim(), ic=$id('new-icon').value.trim()||'🎯', d=$id('new-desc').value.trim(); if(!n) return showToast('⚠️ 請輸入名稱'); let newItem = { id: 'u' + Date.now(), name: n, icon: ic, desc: d, active: true, weight: 1, isFav: false }; if(currentListType === 'foreplay') { newItem.tag = $id('new-tag').value; newItem.target = $id('new-target').value; foreplayDB.push(newItem); } else if(['bed', 'quick'].includes(currentListType)) { newItem.diff=2; newItem.stam=2; newItem.pleasure=4; if(currentListType==='bed') bedDB.push(newItem); else quickDB.push(newItem); } else if(currentListType === 'buff') { buffDB.push(newItem); } else if(currentListType === 'after') { afterDB.push(newItem); } else if(currentListType === 'finish') { finishDB.push(newItem); } closeAddModal(); renderList(currentListType); saveData(); showToast('✅ 加入成功！'); }
+
+    // === 轉盤生成系統 ===
+    function getFilteredPool(data, type) { let p=[]; data.filter(i=>{ if(!i.active)return false; if(currentMode==='playlist'){ if(currentMood==='fav')return i.isFav; if(['bed','quick'].includes(type)){if(currentMood==='lazy')return (i.stam||1)<=2; if(currentMood==='wild')return (i.stam||1)>=3||(i.diff||1)>=3;} } return true; }).forEach(i=>{for(let k=0;k<i.weight;k++)p.push(i);}); return p; }
+    function safeGet(pool, fdb) { return (pool&&pool.length>0)?pool[Math.floor(Math.random()*pool.length)]:fdb[0]; }
+    function smartForeplay() { let p=getFilteredPool(foreplayDB,'foreplay'); if(p.length===0)return [foreplayDB[0],foreplayDB[1]||foreplayDB[0]]; if(p.length===1)return [p[0],p[0]]; let i1,i2,v=false,a=0; while(!v&&a<200){a++; i1=p[Math.floor(Math.random()*p.length)]; i2=p[Math.floor(Math.random()*p.length)]; if(i1.id===i2.id)continue; if((i1.id==='f5'||i2.id==='f5')&&i1.tag==='A'&&i2.tag==='A')continue; if(i1.tag!=='A'&&i2.tag!=='A')continue; if(i1.tag==='A'&&i2.tag==='A'&&i1.target!=='both'&&i2.target!=='both'&&i1.target===i2.target)continue; v=true; } return [i1,i2]; }
+
+    function spin() {
+        playTapSound(); if(!audioCtx)initAudio(); const btn=$id('spin-btn');
+        if(currentMode==='playlist'){ if(!skipForeplay&&getFilteredPool(foreplayDB,'foreplay').length<2) return showToast("⚠️ 前戲選項不足"); if(!skipForeplay&&getFilteredPool(finishDB,'finish').length===0) return showToast("⚠️ 釋放選項不足"); if(getFilteredPool(bedDB,'bed').length===0) return showToast("⚠️ 床戰選項不足"); if(getFilteredPool(buffDB,'buff').length===0) return showToast("⚠️ 挑戰選項不足"); if(getFilteredPool(afterDB,'after').length===0) return showToast("⚠️ 溫存選項不足"); }
+        else if(currentMode==='foreplay'){ if(getFilteredPool(foreplayDB,'foreplay').length<2) return showToast("⚠️ 前戲選項不足"); if(getFilteredPool(finishDB,'finish').length===0) return showToast("⚠️ 釋放選項不足"); }
+        else { let dt=currentMode==='quick'?'quick':'bed'; let db=currentMode==='quick'?quickDB:bedDB; if(getFilteredPool(db,dt).length===0) return showToast(`⚠️ ${currentMode==='quick'?'速愛':'纏綿'}選項不足`); if(getFilteredPool(buffDB,'buff').length===0) return showToast("⚠️ 挑戰選項不足"); }
+
+        btn.disabled=true; $id('default-view').style.display='block'; $id('default-view').style.opacity=1; $id('open-saved-btn').style.display='none';
+        ['combo-view','playlist-view','saved-scripts-view','record-view','achievements-view','dashboard-view','timer-box','buff-box','stats-box','single-radar-box','single-action-btns'].forEach(id=>{if($id(id)){$id(id).style.display='none';$id(id).style.opacity=0;}}); $id('mood-selector').style.display='none'; stopTimer();
+        let c=0; const t=setInterval(()=>{ $id('d-icon').innerText=['💋','🔥','💦','🎲'][c%4]; $id('d-name').innerText="探索中..."; $id('d-desc').innerText="..."; playWoodClick(300+Math.random()*100); doHaptic(10); c++; if(c>15){clearInterval(t);try{showResult();}catch(e){showToast("⚠️ 錯誤");}finally{btn.disabled=false;}} },70);
+    }
+
+    function showResult() {
+        playSuccessChime(); doHaptic([50,50,100]); $id('card').classList.add('pulse'); setTimeout(()=>$id('card').classList.remove('pulse'),400);
+        if($id('mood-selector'))$id('mood-selector').style.display=(currentMode==='playlist')?'flex':'none';
+        if(currentMode==='playlist'){
+            let fItems=[{icon:'-',name:'略過',target:'none',tag:'none'},{icon:'-',name:'略過',target:'none',tag:'none'}], tFin=false;
+            if(!skipForeplay){fItems=smartForeplay(); tFin=fItems.some(i=>i&&(i.target==='male'||i.target==='both')&&i.tag==='A');}
+            const main=safeGet(getFilteredPool(bedDB,'bed'),bedDB), buff=safeGet(getFilteredPool(buffDB,'buff'),buffDB), mid=tFin?safeGet(getFilteredPool(finishDB,'finish'),finishDB):null, aft=safeGet(getFilteredPool(afterDB,'after'),afterDB);
+            currentScriptData={f1:fItems[0],f2:fItems[1],main,buff,midFinish:mid,after:aft,isSkip:skipForeplay,triggersFinish:tFin}; renderPlaylistUI(currentScriptData,false);
+        } else if(currentMode==='foreplay'){
+            const res=smartForeplay(); const tFin=res.some(i=>i&&(i.target==='male'||i.target==='both')&&i.tag==='A'); const fin=tFin?safeGet(getFilteredPool(finishDB,'finish'),finishDB):null;
+            currentSingleData={main:res[0],buff:res[1],triggersFinish:tFin,finish:fin};
+            $id('default-view').style.display='none'; $id('combo-view').style.display='block'; $id('combo-view').style.opacity=1;
+            $id('c1-icon').innerText=res[0].icon||'🎯'; $id('c1-name').innerText=res[0].name; $id('c1-desc').innerText=res[0].desc||'';
+            $id('c2-icon').innerText=res[1].icon||'🎯'; $id('c2-name').innerText=res[1].name; $id('c2-desc').innerText=res[1].desc||'';
+            const fb=$id('c-finish-box'); if(tFin&&fin){fb.style.display='block';$id('c-finish-icon').innerText=fin.icon||'🎯';$id('c-finish-name').innerText=fin.name;$id('c-finish-desc').innerText=fin.desc||'';}else fb.style.display='none';
+            setupTimer(); $id('single-action-btns').style.display='block'; setTimeout(()=>$id('single-action-btns').style.opacity=1,50);
+        } else {
+            let dt=currentMode==='bed'?'bed':'quick'; const res=safeGet(getFilteredPool((dt==='bed')?bedDB:quickDB,dt),(dt==='bed')?bedDB:quickDB), buff=safeGet(getFilteredPool(buffDB,'buff'),buffDB);
+            currentSingleData={main:res,buff,triggersFinish:false};
+            $id('d-icon').innerText=res.icon||'🎯'; $id('d-name').innerText=res.name; $id('d-desc').innerText=res.desc||'';
+            $id('s-stam').innerText='⚡'.repeat(res.stam||1); $id('s-diff').innerText='★'.repeat(res.diff||1); $id('s-pleasure').innerText='❤️'.repeat(res.pleasure||3); $id('stats-box').style.display='grid';
+            if($id('single-radar-box')){$id('single-radar-box').style.display='block'; $id('single-radar-comment').innerText=generateRadarComment(res.stam||1,res.diff||1,res.pleasure||3);}
+            $id('single-action-btns').style.display='block'; setTimeout(()=>{ $id('stats-box').style.opacity=1; if($id('single-radar-box'))$id('single-radar-box').style.opacity=1; $id('single-action-btns').style.opacity=1; },50);
+            $id('buff-title').innerText=buff.name; $id('buff-desc').innerText=buff.desc||''; $id('buff-box').style.display='block';
+        }
+    }
+
+    function renderPlaylistUI(d, isSaved) {
+        $id('default-view').style.display='none'; $id('saved-scripts-view').style.display='none'; $id('playlist-view').style.display='block'; $id('playlist-view').style.opacity=1;
+        const up=(id,i)=>{if(!i)return; if($id(id+'-name'))$id(id+'-name').innerHTML=`<span style="font-size:1.2em">${i.icon||'🎯'}</span> ${i.name}`; if($id(id+'-desc'))$id(id+'-desc').innerText=i.desc || '';};
+        if(d.isSkip){$id('step-foreplay').style.display='none'; $id('step-mid-finish').style.display='none';}else{$id('step-foreplay').style.display='flex'; up('pl-f1',d.f1); up('pl-f2',d.f2); if(d.triggersFinish&&d.midFinish){$id('step-mid-finish').style.display='flex'; up('pl-mid-finish',d.midFinish);}else{$id('step-mid-finish').style.display='none';}}
+        up('pl-main',d.main); $id('pl-main-stats').innerHTML=`<span style="color:#ffbe0b">${'⚡'.repeat(d.main.stam||1)}</span> <span style="color:#fff">${'★'.repeat(d.main.diff||1)}</span> <span style="color:var(--primary)">${'❤️'.repeat(d.main.pleasure||3)}</span>`;
+        $id('radar-box').style.display='block'; $id('radar-comment').innerText=generateRadarComment(d.main.stam||1,d.main.diff||1,d.main.pleasure||3);
+        $id('pl-buff-desc').innerText=`${d.buff.name}: ${d.buff.desc || ''}`; up('pl-after',d.after);
+        document.querySelectorAll('.reroll-btn').forEach(b=>b.style.display=isSaved?'none':'flex'); $id('playlist-action-btns').style.display=isSaved?'none':'flex'; $id('spin-btn').style.display=isSaved?'none':'block';
+        if($id('mood-selector'))$id('mood-selector').style.display=isSaved?'none':'flex';
+    }
+
+    function reroll(type) {
+        playTapSound(); doHaptic(30); let i, p;
+        const up=(id,i)=>{if($id(id+'-name'))$id(id+'-name').innerHTML=`<span style="font-size:1.2em">${i.icon||'🎯'}</span> ${i.name}`; if($id(id+'-desc'))$id(id+'-desc').innerText=i.desc || '';};
+        const check=(db,t)=>{ let arr=getFilteredPool(db,t); if(arr.length===0) showToast("⚠️ 選項不足"); return arr; };
+        if(type==='f1'){ p=check(foreplayDB,'foreplay'); if(p.length>0){i=safeGet(p,foreplayDB); currentScriptData.f1=i; up('pl-f1',i);} }
+        else if(type==='f2'){ p=check(foreplayDB,'foreplay'); if(p.length>0){i=safeGet(p,foreplayDB); currentScriptData.f2=i; up('pl-f2',i);} }
+        else if(type==='main'){ p=check(bedDB,'bed'); if(p.length>0){i=safeGet(p,bedDB); currentScriptData.main=i; up('pl-main',i); $id('pl-main-stats').innerHTML=`<span style="color:#ffbe0b">${'⚡'.repeat(i.stam||1)}</span> <span style="color:#fff">${'★'.repeat(i.diff||1)}</span> <span style="color:var(--primary)">${'❤️'.repeat(i.pleasure||3)}</span>`; $id('radar-comment').innerText=generateRadarComment(i.stam||1,i.diff||1,i.pleasure||3);} }
+        else if(['finish','mid-finish'].includes(type)){ p=check(finishDB,'finish'); if(p.length>0){i=safeGet(p,finishDB); if(currentScriptData)currentScriptData.midFinish=i; if(currentSingleData)currentSingleData.finish=i; up('pl-mid-finish',i); if($id('c-finish-name'))$id('c-finish-name').innerText=i.name; if($id('c-finish-icon'))$id('c-finish-icon').innerText=i.icon||'🎯'; if($id('c-finish-desc'))$id('c-finish-desc').innerText=i.desc||'';} }
+        else if(type==='after'){ p=check(afterDB,'after'); if(p.length>0){i=safeGet(p,afterDB); currentScriptData.after=i; up('pl-after',i);} }
+    }
+
+    function generateRadarComment(s, d, p) { let c=[]; if(s>=4){c.push("⚠️ 體力浩劫！鐵腿預警！"); c.push("🔥 榨乾汗水的終極大招！");}else if(s<=2&&p>=4){c.push("☁️ 慵懶極樂！躺著爽上天！");}else if(s<=2){c.push("🌱 佛系愛愛，心靈交流。");} if(d>=4){c.push("🤸‍♀️ 挑戰人體工學極限。");} if(s===3&&d<=3){c.push("⚖️ 完美平衡，節奏剛好。");} return c.length>0?c[Math.floor(Math.random()*c.length)]:"✨ 今晚好好享受吧！"; }
+    
+    // === 套餐庫與手動補登 ===
+    function saveCurrentScript() { if(!currentScriptData)return; customPrompt('⭐ 收藏專屬套餐', '神級套餐', (n)=>{currentScriptData.name=n; savedScripts.push(JSON.parse(JSON.stringify(currentScriptData))); saveData(); showToast("✅ 收藏成功！");}); }
+    function showSavedScripts() { playTapSound(); $id('default-view').style.display='none'; $id('saved-scripts-view').style.display='block'; $id('saved-scripts-view').style.opacity=1; renderSavedScripts(); }
+    function renderSavedScripts() { const l = $id('saved-scripts-list'); l.innerHTML = ''; if(savedScripts.length===0) return l.innerHTML = '<div style="text-align:center; color:var(--sub-text);">還沒有收藏喔！</div>'; savedScripts.forEach((s, idx) => { const d=document.createElement('div'); d.className='achv-card'; d.style.borderColor='var(--gold)'; d.innerHTML=`<div class="achv-header"><div class="achv-title" style="color:#fff;">⭐ ${s.name}</div><div><button class="icon-btn" style="border-color:var(--cyan); color:var(--cyan); padding:4px 10px; display:inline-flex;" onclick="playSavedScript(${idx})">▶</button><button class="icon-btn" style="border-color:#ff4444; color:#ff4444; padding:4px 10px; margin-left:5px; display:inline-flex;" onclick="deleteSavedScript(${idx})">🗑️</button></div></div>`; l.appendChild(d); }); }
+    function playSavedScript(idx) { playTapSound(); currentScriptData=savedScripts[idx]; renderPlaylistUI(currentScriptData, true); }
+    function deleteSavedScript(idx) { customConfirm('🗑️ 刪除','確定要刪除套餐嗎？','🗑️',()=>{savedScripts.splice(idx,1);saveData();renderSavedScripts();}); }
+
+    function populateSelect(id, db) { $id(id).innerHTML = db.map(i => `<option value="${i.id}">${i.icon||'🎯'} ${i.name}</option>`).join(''); }
+    function openManualModal() { playTapSound(); populateSelect('man-f1',foreplayDB); populateSelect('man-f2',foreplayDB); populateSelect('man-main',bedDB); populateSelect('man-buff',buffDB); $id('man-mid').innerHTML=`<option value="">(無)</option>`+finishDB.map(i=>`<option value="${i.id}">${i.name}</option>`).join(''); populateSelect('man-after',afterDB); let n=new Date(); n.setMinutes(n.getMinutes()-n.getTimezoneOffset()); $id('man-date').value=n.toISOString().slice(0,16); manCountIn=1; manCountOut=0; manCountMi=1; manRating=5; $id('m-count-in').innerText=manCountIn; $id('m-count-out').innerText=manCountOut; $id('m-count-mi').innerText=manCountMi; setManRating(5); $id('man-note').value=""; changeManualMode(); $id('manual-modal').style.display='flex'; }
+    function changeManualMode() { let m=$id('man-mode').value; let show=(id,d)=>$id(id).style.display=d?'block':'none'; if(m==='playlist'){populateSelect('man-main',bedDB);show('man-f1-group',1);show('man-f2-group',1);show('man-main-group',1);show('man-buff-group',1);show('man-mid-group',1);show('man-after-group',1);} else if(m==='foreplay'){show('man-f1-group',1);show('man-f2-group',0);show('man-main-group',0);show('man-buff-group',1);show('man-mid-group',1);show('man-after-group',0);populateSelect('man-f1',foreplayDB);populateSelect('man-buff',foreplayDB);$id('man-f1-group').children[0].innerText="招式 1";$id('man-buff-group').children[0].innerText="招式 2";} else {populateSelect('man-main',m==='bed'?bedDB:quickDB);populateSelect('man-buff',buffDB);$id('man-buff-group').children[0].innerText="挑戰";show('man-f1-group',0);show('man-f2-group',0);show('man-main-group',1);show('man-buff-group',1);show('man-mid-group',0);show('man-after-group',0);} }
+    function changeManCount(t, d) { playTapSound(); if(t==='in'){manCountIn=Math.max(0,manCountIn+d);$id('m-count-in').innerText=manCountIn;}else if(t==='out'){manCountOut=Math.max(0,manCountOut+d);$id('m-count-out').innerText=manCountOut;}else if(t==='mi'){manCountMi=Math.max(0,manCountMi+d);$id('m-count-mi').innerText=manCountMi;} }
+    function setManRating(s) { playHeartSound(); manRating=s; document.querySelectorAll('.man-star').forEach((sp,i)=>{if(i<s){sp.innerText='★';sp.classList.add('active');}else{sp.innerText='☆';sp.classList.remove('active');}}); }
+    function saveManualRecord() { playTapSound(); let dV=$id('man-date').value; if(!dV)return showToast('⚠️ 請選擇時間'); let dObj=new Date(dV); const dStr=`${dObj.getFullYear()}/${(dObj.getMonth()+1).toString().padStart(2,'0')}/${dObj.getDate().toString().padStart(2,'0')} ${dObj.getHours().toString().padStart(2,'0')}:${dObj.getMinutes().toString().padStart(2,'0')}`; let m=$id('man-mode').value; let f1=$id('man-f1').value, f2=$id('man-f2').value, mn=$id('man-main').value, bf=$id('man-buff').value, mi=$id('man-mid').value, af=$id('man-after').value; let sScr=null, sSin=null; const fi=(db,id)=>db.find(i=>i.id===id)||db[0]; if(m==='playlist'){sScr={isSkip:false,triggersFinish:mi!=="",f1:fi(foreplayDB,f1),f2:fi(foreplayDB,f2),main:fi(bedDB,mn),buff:fi(buffDB,bf),midFinish:mi?fi(finishDB,mi):null,after:fi(afterDB,af)};}else if(m==='foreplay'){sSin={main:fi(foreplayDB,f1),buff:fi(foreplayDB,bf),triggersFinish:mi!=="",finish:mi?fi(finishDB,mi):null};}else{sSin={main:fi(m==='bed'?bedDB:quickDB,mn),buff:fi(buffDB,bf),triggersFinish:false};} let mN=m==='bed'?'纏綿':(m==='quick'?'速愛':(m==='foreplay'?'挑逗':'套餐')); let mI=m==='playlist'?sScr.main:sSin.main; let sum=`[${mN}] ${mI.icon||'🎯'} ${mI.name} ＋ ${m==='playlist'?sScr.buff.name:sSin.buff.name}`; const rec={id:Date.now(),date:dStr,mode:m,summary:sum,rating:manRating,note:$id('man-note').value.trim(),countIn:manCountIn,countOut:manCountOut,countMi:manCountMi,scriptData:sScr,singleData:sSin}; $id('manual-modal').style.display='none'; executeSaveRecord(rec); setTimeout(()=>{if($id('record-view').style.display==='block')showRecordView();},800); }
+
+    // === 日記與成就系統 ===
+    function changeCount(t, d) { playTapSound(); if(t==='in'){countIn=Math.max(0,countIn+d);$id('count-in').innerText=countIn;}else if(t==='out'){countOut=Math.max(0,countOut+d);$id('count-out').innerText=countOut;}else if(t==='mi'){countMi=Math.max(0,countMi+d);$id('count-mi').innerText=countMi;} }
+    function openRecordModal() { playTapSound(); let sum="", sC=false; if(currentMode==='playlist'&&currentScriptData){sum=`[套餐] ${currentScriptData.main.icon||'🎯'} ${currentScriptData.main.name}`; sC=true; countIn=1; countOut=(!currentScriptData.isSkip&&currentScriptData.triggersFinish)?1:0; countMi=1;}else if(currentSingleData){let mN=currentMode==='bed'?'纏綿':(currentMode==='quick'?'速愛':'挑逗'); sum=`[${mN}] ${currentSingleData.main.icon||'🎯'} ${currentSingleData.main.name}`; if(['bed','quick'].includes(currentMode)){sC=true;countIn=1;countOut=0;countMi=0;} if(currentMode==='foreplay'){sC=true;countIn=0;countOut=currentSingleData.triggersFinish?1:0;countMi=1;}} if(!sum)return; $id('record-summary-text').innerText=sum; setRating(5); $id('record-note').value=''; if($id('record-finish-group')){$id('record-finish-group').style.display=sC?'block':'none';$id('count-in').innerText=countIn;$id('count-out').innerText=countOut;$id('count-mi').innerText=countMi;} $id('record-modal').style.display='flex'; }
+    function setRating(s) { playHeartSound(); currentRating=s; document.querySelectorAll('.star-rating:not(.man-star)').forEach((sp, i)=>{if(i<s){sp.innerText='★';sp.classList.add('active');}else{sp.innerText='☆';sp.classList.remove('active');}}); }
+    function saveRecord() { playTapSound(); let d=new Date(); let ds=`${d.getFullYear()}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getDate().toString().padStart(2,'0')} ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`; let r={id:Date.now(),date:ds,mode:currentMode,summary:$id('record-summary-text').innerText,rating:currentRating,note:$id('record-note').value.trim(),countIn,countOut,countMi,scriptData:currentMode==='playlist'?JSON.parse(JSON.stringify(currentScriptData)):null,singleData:currentMode!=='playlist'?JSON.parse(JSON.stringify(currentSingleData)):null}; $id('record-modal').style.display='none'; executeSaveRecord(r); setTimeout(()=>showRecordView(),800); }
+    function executeSaveRecord(rec) { let oA=checkAllAchievements(combatRecords); combatRecords.unshift(rec); saveData(); let nA=checkAllAchievements(combatRecords); let nU=nA.filter(na=>na.isUnlocked&&!oA.find(oa=>oa.id===na.id&&oa.isUnlocked)); showToast("✅ 紀錄儲存成功！"); if(nU.length>0) nU.forEach(a=>showToast(`🏆 解鎖成就：${a.name}`,true)); }
+
+    function analyzeWinRate() { let cb={}, tA=0; combatRecords.forEach(r=>{try{let k=null; if(r.mode==='playlist'&&r.scriptData) k=`${r.scriptData.f1.name.split(' ')[0]} ＋ ${r.scriptData.f2.name.split(' ')[0]}`; else if(r.mode==='foreplay'&&r.singleData) k=`${r.singleData.main.name.split(' ')[0]} ＋ ${r.singleData.buff.name.split(' ')[0]}`; if(k){if(!cb[k])cb[k]={a:0,mW:0,sM:0}; cb[k].a++; if(r.countMi>0)cb[k].mW++; cb[k].sM+=(r.countMi||0); tA++;}}catch(e){}}); if(tA===0) return "資料不足..."; let bC=null, mS=-1; for(let k in cb){let c=cb[k]; if(c.a>=2){let s=(c.mW/c.a)*100+(c.sM*10); if(s>mS){mS=s;bC={n:k,...c};}}} if(!bC){for(let k in cb){let c=cb[k]; let s=(c.mW/c.a)*100+(c.sM*10); if(s>mS){mS=s;bC={n:k,...c};}}} return bC ? `最高勝率組合：<span style="color:var(--gold);">${bC.n}</span> (高潮率 <span style="color:var(--primary);">${Math.round((bC.mW/bC.a)*100)}%</span>)` : "分析中..."; }
+    
+    // === 🏆 滿血復活的成就判斷系統 ===
+    function checkAllAchievements(recs) {
+        let dStats={}, tQ=0, tF=0, tP=0, h5=false, hC=false, hB=false, hG=false, hBB=false; let tO=0, tM={};
+        recs.forEach(r=>{
+            let sDay=getSexDay(r.date); if(!dStats[sDay])dStats[sDay]={c:0,i:0,o:0,m:0,mo:new Set(),h:new Set(),qC:0, wk:false, sunDate:null};
+            dStats[sDay].c++; dStats[sDay].i+=(r.countIn||0); dStats[sDay].o+=(r.countOut||0); dStats[sDay].m+=(r.countMi||0); dStats[sDay].mo.add(r.mode);
+            if(r.mode==='quick') dStats[sDay].qC++;
+            let dObj=parseDateString(r.date); let hr=dObj.getHours(); dStats[sDay].h.add(hr); let dW=dObj.getDay(); 
+            if(dW===0||dW===6) { dStats[sDay].wk = true; let sun = new Date(dObj); if(dW===6) sun.setDate(sun.getDate()+1); dStats[sDay].sunDate = `${sun.getFullYear()}/${sun.getMonth()+1}/${sun.getDate()}`; }
+            if(r.mode==='quick')tQ++; if(r.mode==='foreplay')tF++; if(r.mode==='playlist')tP++; if(r.rating===5)h5=true; tO+=(r.countOut||0); tM[`${dObj.getFullYear()}-${dObj.getMonth()}`]=(tM[`${dObj.getFullYear()}-${dObj.getMonth()}`]||0)+1;
+            let mId = r.singleData?.main?.id || r.scriptData?.main?.id || ""; let f1Id = r.scriptData?.f1?.id || ""; if(mId.startsWith('u') || f1Id.startsWith('u')) hC = true;
+            let stm = r.singleData?.main?.stam || r.scriptData?.main?.stam || 3; if(stm <= 1 && r.rating >= 4) hB = true;
+            if(r.mode==='foreplay' && (r.countIn||0)===0 && (r.countOut||0)===0 && (r.countMi||0)>=2 && r.rating===5) hG = true;
+            let bn = r.singleData?.buff?.name || r.scriptData?.buff?.name || ""; if(bn.includes('黑暗感官') || bn.includes('靜默')) hBB = true;
+        });
+        let achvs=[]; const add=(id,n,de,c,t,ti,sec=false)=>{achvs.push({id,name:n,desc:de,current:Math.min(c,t),target:t,isUnlocked:c>=t,tier:ti,isSecret:sec});};
+        const mD=(k)=>{let v=Object.values(dStats).map(d=>d[k]); return v.length>0?Math.max(...v):0;}; const cAR=(fn)=>recs.some(fn); const cAD=(fn)=>Object.values(dStats).some(fn);
+
+        add(1,"晨間操","早上 06:00~08:00 打卡。", cAR(r=>{let h=getHour(r.date);return h>=6&&h<9;})?1:0, 1, 1);
+        add(2,"夜貓子","凌晨 02:00~05:00 打卡。", cAR(r=>{let h=getHour(r.date);return h>=2&&h<6;})?1:0, 1, 1);
+        add(3,"先禮後兵","單日先玩挑逗，再玩纏綿/套餐。", cAD(d=>d.mo.has('foreplay')&&(d.mo.has('bed')||d.mo.has('playlist')))?1:0, 1, 1);
+        add(4,"休兵日保養","單日 內射=0，但 體外≥1 且 咪≥1。", cAD(d=>d.i===0&&d.o>=1&&d.m>=1)?1:0, 1, 1);
+        add(5,"快充模式","生涯累計完成 5 次「速愛」。", tQ, 5, 1);
+        add(6,"前戲大師","生涯累計完成 5 次「挑逗」。", tF, 5, 1);
+        add(7,"套餐鑑賞家","生涯累計 5 次「完美套餐」。", tP, 5, 1);
+        add(8,"五星好評","第一次 ★★★★★ 滿分。", h5?1:0, 1, 1);
+        add(9,"造物主","第一次使用「自訂新增」的項目。", hC?1:0, 1, 1);
+        add(10,"佛系玩家","玩體力 1 星的體位且給 4 星以上。", hB?1:0, 1, 1);
+        
+        let wknds = {}; Object.values(dStats).forEach(d => { if(d.wk) wknds[d.sunDate] = (wknds[d.sunDate]||0) + d.c; }); let mWC = Object.keys(wknds).length>0 ? Math.max(...Object.values(wknds)) : 0;
+        let maxIn1Hr = 0; for(let i=0; i<recs.length; i++) { let sIn = recs[i].countIn || 0; let d1 = parseDateString(recs[i].date).getTime(); for(let j=i+1; j<recs.length; j++) { let d2 = parseDateString(recs[j].date).getTime(); if(d1 - d2 <= 3600000) sIn += (recs[j].countIn || 0); else break; } maxIn1Hr = Math.max(maxIn1Hr, sIn); }
+        let c5=0, mC5=0; recs.slice().reverse().forEach(r=>{if(r.rating===5){c5++;mC5=Math.max(mC5,c5);}else c5=0;});
+
+        add(11,"雙管齊下","單場紀錄 內射≥1 且 體外≥1。", cAR(r=>(r.countIn||0)>=1 && (r.countOut||0)>=1)?1:0, 1, 2);
+        add(12,"殘血狂戰士","1小時內 🌋內射 累積 ≥2 次！", maxIn1Hr, 2, 2);
+        add(13,"加班趕工","平日(一~四) 00:00~05:00 內射打卡。", cAR(r=>{let d=parseDateString(r.date); let h=d.getHours(); let dw=d.getDay(); return dw>=1&&dw<=4&&h>=0&&h<5&&(r.countIn||0)>=1;})?1:0, 1, 2);
+        add(14,"時間管理大師","同一天打卡 2 次「速愛」。", cAD(d=>d.qC>=2)?1:0, 1, 2);
+        add(15,"紳士的品格","單場純挑逗無射精，但🌸咪≥2且滿分。", hG?1:0, 1, 2);
+        add(16,"完美默契","連續 3 次打卡皆滿分。", mC5, 3, 2);
+        add(17,"盲盒體驗","使用黑暗感官或靜默歡愉挑戰。", hBB?1:0, 1, 2);
+        add(18,"身經百戰 I","生涯總打卡紀錄達到 50 次。", recs.length, 50, 2);
+
+        let hEML=cAD(d=>{let hA=Array.from(d.h); return hA.some(h=>h>=6&&h<12)&&hA.some(h=>h>=12&&h<18)&&hA.some(h=>h>=18||h<6);}); let mMC=Object.keys(tM).length>0?Math.max(...Object.values(tM)):0;
+        let sD=Object.keys(dStats).sort(); let mCD=0, cC=0, lD=null; sD.forEach(d=>{let cDa=new Date(d); if(lD){let diff=Math.round((cDa-lD)/86400000); if(diff===1)cC++;else cC=1;}else cC=1; lD=cDa; mCD=Math.max(mCD,cC);});
+
+        add(19,"週末狂熱","同一個週末累計打卡 ≥5 次。", mWC, 5, 3);
+        add(20,"勞模男友","生涯累計 💦體外達 50 次。", tO, 50, 3);
+        add(21,"彈藥充足","單日 🌋內射 ≥3 次。", mD('i'), 3, 3);
+        add(22,"早午晚全餐","同一天在 早上、下午、晚上 各打卡一次。", hEML?1:0, 1, 3);
+        add(23,"大滿貫貫穿","同一天集齊 挑逗、纏綿、速愛。", cAD(d=>d.mo.has('foreplay')&&d.mo.has('bed')&&d.mo.has('quick'))?1:0, 1, 3);
+        add(24,"榨汁機","單月打卡達 20 次。", mMC, 20, 3);
+        add(25,"七日戰爭","連續 7 天打卡。", mCD, 7, 3);
+        add(26,"絕對公平","單日 總射精 等於 咪的高潮(皆≥2)。", cAD(d=>(d.i+d.o)===d.m&&d.m>=2)?1:0, 1, 3);
+        add(27,"永動機","單日 總釋放(內+外+咪) ≥8 次。", mD('i') + mD('o') + mD('m'), 8, 3);
+        add(28,"水濂洞主","單日 🌸咪高潮 ≥3 次。", mD('m'), 3, 3); 
+        let mHD=0, cH=0, lHD=null; sD.forEach(d=>{if(dStats[d].i===0&&(dStats[d].o>0||dStats[d].m>0)){let cDa=new Date(d); if(lHD){if(Math.round((cDa-lHD)/86400000)===1)cH++;else cH=1;}else cH=1; lHD=cDa; mHD=Math.max(mHD,cH);}else{cH=0;lHD=null;}}); 
+        add(29,"客家精神","連續 5 天打卡且 🌋內射 皆為 0。", mHD, 5, 3);
+        add(30,"身經百戰 II","生涯總打卡紀錄達到 100 次。", recs.length, 100, 3);
+        add(31,"身經百戰 III","生涯總打卡紀錄達到 300 次。", recs.length, 300, 3);
+
+        add(32,"十日鐵人全能","連續 10 天打卡。體能神話。", mCD, 10, 4, true); 
+        let max2DayMi = 0; sD.forEach((d, i) => { let val1 = dStats[d].m || 0; max2DayMi = Math.max(max2DayMi, val1); if(i > 0) { let prevD = sD[i-1]; if(Math.round((new Date(d) - new Date(prevD))/86400000) === 1) { max2DayMi = Math.max(max2DayMi, val1 + (dStats[prevD].m || 0)); } } }); 
+        add(33,"超新星大爆發","連續兩天累積 🌸咪高潮 ≥10 次。神之手的極致！", max2DayMi, 10, 4, true); 
+        add(34,"核爆危機","單日 🌋內射 ≥5 次。", mD('i'), 5, 4, true);
+        add(35,"宇宙級共鳴","單日 🌋內≥3 ＋ 💦外≥3 ＋ 🌸咪≥3。", cAD(d=>d.i>=3&&d.o>=3&&d.m>=3)?1:0, 1, 4, true);
+        let hN=false; if(recs.length>=2){for(let i=0;i<recs.length-1;i++){let r1=parseDateString(recs[i].date), r2=parseDateString(recs[i+1].date); if((r1-r2)/86400000>=14){let r1D=getSexDay(recs[i].date); if(dStats[r1D]&&(dStats[r1D].i+dStats[r1D].o+dStats[r1D].m>=5))hN=true;}}} 
+        add(36,"牛郎織女的逆襲","間隔>14天回歸首日，總釋放(含咪)≥5。", hN?1:0, 1, 4, true);
+        add(37,"身經百戰 IV","生涯總打卡紀錄達到 600 次。登峰造極。", recs.length, 600, 4, true);
+        add(38,"身經百戰 V","生涯總打卡紀錄達到 1000 次。不朽傳奇。", recs.length, 1000, 4, true);
+        
+        let unlockedCount = achvs.filter(a => a.isUnlocked && a.id < 39).length; 
+        add(39,"白金大師獎盃","解鎖其他 38 個所有成就。Midnight Passion 終極大師！", unlockedCount, 38, 4, true);
+
+        return achvs;
+    }
+
+    // === 🏆 滿血復活的成就繪製系統 ===
+    function renderAchievementsList(f, t=null, btn=null) {
+        if(btn){playTapSound();btn.parentElement.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+        const c=document.getElementById('achievements-list'); c.innerHTML='';
+        let a=checkAllAchievements(combatRecords);
+        let tU=a.filter(ac=>ac.isUnlocked&&ac.id<39).length;
+        document.getElementById('achv-progress-text').innerText=`${tU} / 39`;
+        document.getElementById('achv-progress-bar').style.width=`${(tU/39)*100}%`;
+
+        // 隱藏成就的提示字典
+        let hintMap = { 32: "提示：連續不斷的堅持，在日曆上刻下雙位數的汗水印記...", 33: "提示：神之手！讓她的花朵在「連續兩天內」盛開達到兩位數...", 34: "提示：極限榨乾！一天之內的彈藥傾瀉達到 5 次的毀滅級狀態...", 35: "提示：極致的平衡！單日內、外、咪，三種狂熱同時達到 3 ...", 36: "提示：忍耐超過「兩週」的思念，化作相聚首日「5次」以上的狂風暴雨...", 37: "提示：沒有深厚的愛與極致的體力，絕對達不到的神之領域...", 38: "提示：累積破千！你們的性福指數已經超越了全台灣 99% 的情侶！", 39: "提示：身為一個硬核玩家，把進度條填滿是你的宿命..." };
+
+        a.forEach(ac=>{
+            if(t!==null&&ac.tier!==t)return;
+            let iS=ac.isSecret&&!ac.isUnlocked;
+            let ti=iS?"👑 【？？？？】":(ac.tier===1?"🥉":ac.tier===2?"🥈":ac.tier===3?"🥇":"👑")+" "+ac.name;
+            // 根據是否為隱藏成就，動態填入詳細說明或提示文字
+            let d = iS ? `<span class="achv-hint">${hintMap[ac.id]}</span>` : ac.desc;
+            let p=Math.min(100,(ac.current/ac.target)*100);
+            let cl='achv-card'+(ac.isUnlocked?' unlocked':'')+(ac.tier===3&&ac.isUnlocked?' gold':'')+(ac.tier===4&&ac.isUnlocked?' legend':'');
+            c.innerHTML+=`<div class="${cl}"><div class="achv-header"><div class="achv-title">${ti}</div>${ac.isUnlocked?'<div class="achv-date">已解鎖</div>':''}</div><div class="achv-desc">${d}</div>${!iS?`<div><div class="achv-progress-bg"><div class="achv-progress-fill" style="width:${p}%"></div></div><div class="achv-progress-text">${ac.current} / ${ac.target}</div></div>`:''}</div>`;
+        });
+    }
+
+    function showAchievementsView() { playTapSound(); ['bottom-list-section','default-view','combo-view','playlist-view','timer-box','buff-box','stats-box','single-radar-box','saved-scripts-view','record-view','dashboard-view','single-action-btns','sub-nav','spin-btn','mood-selector'].forEach(id=>{if($id(id))$id(id).style.display='none';}); $id('achievements-view').style.display='block'; $id('achievements-view').style.opacity=1; try{$id('win-rate-content').innerHTML=analyzeWinRate();}catch(e){} try{renderAchievementsList('all');}catch(e){} }
+    
+    // === 日曆與戰表 ===
+    function getEvoB(c, t) { if(!c||c<=0)return''; let i=Math.min(c,5)-1; return t==='mi'?MI_BADGES[i]:t==='in'?IN_BADGES[i]:OUT_BADGES[i]; }
+    function getAura(i,o,m) { let s=[];if(m>0)s.push(`inset 0 ${Math.min(m,5)*8}px ${Math.min(m,5)*12}px -5px rgba(255,0,110,0.4)`);if(i>0)s.push(`inset ${Math.min(i,5)*8}px -${Math.min(i,5)*8}px ${Math.min(i,5)*12}px -5px rgba(251,86,7,0.4)`);if(o>0)s.push(`inset -${Math.min(o,5)*8}px -${Math.min(o,5)*8}px ${Math.min(o,5)*12}px -5px rgba(0,229,255,0.4)`);return s.length>0?s.join(','):'none'; }
+
+    function showRecordView() { playTapSound(); ['bottom-list-section','default-view','combo-view','playlist-view','timer-box','buff-box','stats-box','single-radar-box','saved-scripts-view','achievements-view','dashboard-view','single-action-btns','sub-nav','spin-btn','mood-selector'].forEach(id=>{if($id(id))$id(id).style.display='none';}); $id('record-view').style.display='block'; $id('record-view').style.opacity=1; let tI=0,tO=0,tM=0; combatRecords.forEach(r=>{tI+=r.countIn||0;tO+=r.countOut||0;tM+=r.countMi||0;}); $id('record-stats-board').innerHTML=`<div style="display:flex;justify-content:space-around;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);padding:15px;border-radius:20px;margin-bottom:20px;"><div style="text-align:center;"><div style="font-size:0.75em;color:var(--sub-text);">總內射</div><div style="font-size:1.4em;font-weight:bold;color:var(--accent);">🌋 ${tI}</div></div><div style="text-align:center;"><div style="font-size:0.75em;color:var(--sub-text);">總體外</div><div style="font-size:1.4em;font-weight:bold;color:var(--cyan);">💦 ${tO}</div></div><div style="text-align:center;"><div style="font-size:0.75em;color:var(--primary);font-weight:bold;">🌸 咪總高潮</div><div style="font-size:1.4em;font-weight:bold;color:var(--primary);text-shadow:0 0 10px rgba(255,0,110,0.6);">${tM}</div></div></div>`; currentRecordFilter='all'; currentRecordPage=1; document.querySelectorAll('#record-filter-bar .filter-btn').forEach(b=>b.classList.remove('active')); $id('rf-all').classList.add('active'); $id('clear-date-btn').style.display='none'; renderCalendar(); renderRecords(true); }
+    function renderCalendar() { const c=$id('cal-days-container'); c.innerHTML=''; $id('cal-month-label').innerText=`${calCurrentYear}年${calCurrentMonth+1}月`; const fD=new Date(calCurrentYear,calCurrentMonth,1).getDay(), dIM=new Date(calCurrentYear,calCurrentMonth+1,0).getDate(); let mI=0,mO=0,mM=0, mP=`${calCurrentYear}/${(calCurrentMonth+1).toString().padStart(2,'0')}/`; combatRecords.forEach(r=>{if(getSexDay(r.date).startsWith(mP)){mI+=r.countIn||0;mO+=r.countOut||0;mM+=r.countMi||0;}}); if($id('cal-monthly-stats'))$id('cal-monthly-stats').innerHTML=`【本月結算】 🌋:${mI} | 💦:${mO} | 🌸:${mM}`; for(let i=0;i<fD;i++)c.appendChild(document.createElement('div')); for(let d=1;d<=dIM;d++){ let tD=`${calCurrentYear}/${(calCurrentMonth+1).toString().padStart(2,'0')}/${d.toString().padStart(2,'0')}`; let dR=combatRecords.filter(r=>getSexDay(r.date)===tD); let sI=0,sO=0,sM=0; dR.forEach(r=>{sI+=r.countIn||0;sO+=r.countOut||0;sM+=r.countMi||0;}); const dDiv=document.createElement('div'); dDiv.className='cal-day'+(dR.length>0?' active':''); if(currentRecordFilter===`date:${tD}`){dDiv.classList.add('selected');$id('clear-date-btn').style.display='inline-block';} dDiv.style.boxShadow=getAura(sI,sO,sM); dDiv.innerHTML=`<span class="date-num">${d}</span><div class="badge-container"><span>${getEvoB(sM,'mi')}</span><span>${getEvoB(sI,'in')}</span><span>${getEvoB(sO,'out')}</span></div>`; dDiv.onclick=()=>filterByDate(tD); c.appendChild(dDiv); } }
+    function changeCalMonth(d) { playTapSound(); calCurrentMonth+=d; if(calCurrentMonth>11){calCurrentMonth=0;calCurrentYear++;}else if(calCurrentMonth<0){calCurrentMonth=11;calCurrentYear--;} renderCalendar(); }
+    function filterByDate(k) { playTapSound(); currentRecordFilter=k?`date:${k}`:'all'; $id('clear-date-btn').style.display=k?'inline-block':'none'; if(!k){document.querySelectorAll('#record-filter-bar .filter-btn').forEach(b=>b.classList.remove('active'));$id('rf-all').classList.add('active');} currentRecordPage=1; renderCalendar(); renderRecords(true); }
+    function applyRecordFilter(t, b) { playTapSound(); currentRecordFilter=t; currentRecordPage=1; $id('clear-date-btn').style.display='none'; document.querySelectorAll('#record-filter-bar .filter-btn').forEach(x=>x.classList.remove('active')); if(b)b.classList.add('active'); renderCalendar(); renderRecords(true); }
+    function loadMoreRecords() { playTapSound(); currentRecordPage++; renderRecords(false); }
+    function renderRecords(res=true) { const l=$id('record-list'); if(res)l.innerHTML=''; let f=combatRecords; if(currentRecordFilter==='5star')f=f.filter(r=>r.rating===5); else if(currentRecordFilter==='mi')f=f.filter(r=>r.countMi>0); else if(currentRecordFilter==='playlist')f=f.filter(r=>r.mode==='playlist'); else if(currentRecordFilter.startsWith('date:'))f=f.filter(r=>getSexDay(r.date)===currentRecordFilter.split(':')[1]); const s=(currentRecordPage-1)*recordsPerPage, e=s+recordsPerPage, p=f.slice(s,e); if(f.length===0&&res){l.innerHTML='<div style="text-align:center;color:#888;margin-top:20px;">無紀錄</div>';$id('load-more-btn').style.display='none';return;} p.forEach(r=>{ const d=document.createElement('div'); d.className='step-row step-2'; d.style.flexDirection='column'; d.style.padding='15px'; let pts=[]; if(r.countIn>0)pts.push(`🌋內:${r.countIn}`); if(r.countOut>0)pts.push(`💦外:${r.countOut}`); let mP=pts.length>0?`<span style="background:rgba(0,229,255,0.1);color:var(--cyan);padding:2px 8px;border-radius:10px;font-size:0.75em;border:1px solid var(--cyan);margin-left:10px;">${pts.join(' | ')}</span>`:''; let miP=(r.countMi>0)?`<span style="background:rgba(255,0,110,0.1);color:var(--primary);padding:2px 8px;border-radius:10px;font-size:0.75em;border:1px solid var(--primary);margin-left:5px;">🌸咪:${r.countMi}</span>`:''; let dH=''; if(r.mode==='playlist'&&r.scriptData){ let sD=r.scriptData; dH=`<div style="margin-top:10px;width:100%;"><div onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open');" style="color:var(--sub-text);font-size:0.8em;text-align:center;padding:8px;cursor:pointer;background:rgba(255,255,255,0.05);border-radius:12px;border:1px dashed rgba(255,255,255,0.2);">🔽 展開詳情</div><div class="acc-body"><div style="padding:12px;background:rgba(0,0,0,0.4);border-radius:12px;font-size:0.9em;border-left:3px solid var(--gold);"><div style="color:#d4a5b5;">🪶 ${sD.isSkip?"略過":`${sD.f1.name} + ${sD.f2.name}`}</div>${(sD.triggersFinish&&sD.midFinish)?`<div style="color:var(--cyan);">💦 中場：${sD.midFinish.name}</div>`:''}<div style="color:var(--accent);">🔥 正戲：${sD.main.name} + ${sD.buff.name}</div><div style="color:var(--gold);">🫂 溫存：${sD.after.name}</div></div></div></div>`; } else if(r.mode==='foreplay'&&r.singleData&&r.singleData.main){ let sD=r.singleData; dH=`<div style="margin-top:10px;width:100%;"><div onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open');" style="color:var(--sub-text);font-size:0.8em;text-align:center;padding:8px;cursor:pointer;background:rgba(255,255,255,0.05);border-radius:12px;border:1px dashed rgba(255,255,255,0.2);">🔽 展開詳情</div><div class="acc-body"><div style="padding:12px;background:rgba(0,0,0,0.4);border-radius:12px;font-size:0.9em;border-left:3px solid var(--secondary);"><div style="color:#d4a5b5;">🪶 組合：${sD.main.name} + ${sD.buff.name}</div>${(sD.triggersFinish&&sD.finish)?`<div style="color:var(--cyan);">💦 釋放：${sD.finish.name}</div>`:''}</div></div></div>`; } d.innerHTML=`<div style="display:flex;justify-content:space-between;width:100%;"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;"><span style="font-size:0.75em;color:var(--sub-text);">${r.date}</span>${mP+miP}</div><div style="display:flex;gap:8px;"><span style="color:var(--gold);">${'★'.repeat(r.rating)}</span><button class="icon-btn" style="padding:2px 6px; border-color:#ff4444; color:#ff4444; font-size:0.85em;" onclick="deleteRecord(${r.id})">🗑️</button></div></div><div style="font-weight:bold;color:var(--cyan);margin-top:8px;">${r.summary}</div>${r.note?`<div style="font-size:0.85em;color:#ddd;margin-top:8px;padding:8px;background:rgba(0,0,0,0.3);border-radius:8px;border-left:2px solid var(--cyan);">${r.note}</div>`:''}${dH}`; l.appendChild(d); }); $id('load-more-btn').style.display=(e<f.length)?'flex':'none'; }
+    function deleteRecord(id) { customConfirm('🗑️ 刪除','確定要刪除這筆戰績？','🗑️',()=>{combatRecords=combatRecords.filter(r=>r.id!==id);saveData();showRecordView();showToast("✅ 已刪除！");}); }
+
+    function showDashboardView() { playTapSound(); ['bottom-list-section','default-view','combo-view','playlist-view','timer-box','buff-box','stats-box','single-radar-box','saved-scripts-view','record-view','achievements-view','single-action-btns','sub-nav','spin-btn','mood-selector'].forEach(id=>{if($id(id))$id(id).style.display='none';}); $id('dashboard-view').style.display='block'; $id('dashboard-view').style.opacity=1; renderDashboard(); }
+    function renderDashboard() { const c=$id('dash-content'); if(combatRecords.length===0) return c.innerHTML='<div style="text-align:center;color:#888;">無資料</div>'; let tI=0,tO=0,tM=0,p={},dS={},tS={m:0,a:0,e:0,n:0},d=[]; combatRecords.forEach(r=>{ tI+=r.countIn||0; tO+=r.countOut||0; tM+=r.countMi||0; let mN=r.mode==='playlist'?r.scriptData?.main?.name:r.singleData?.main?.name; if(mN) p[mN]=(p[mN]||0)+1; let ds=getSexDay(r.date); if(!dS[ds]) dS[ds]={i:0,o:0,m:0}; dS[ds].i+=r.countIn||0; dS[ds].o+=r.countOut||0; dS[ds].m+=r.countMi||0; let h=getHour(r.date); if(h>=6&&h<12)tS.m++; else if(h>=12&&h<18)tS.a++; else if(h>=18&&h<=23)tS.e++; else tS.n++; d.push(parseDateString(r.date).getTime()); }); let tR=tI+tO+tM, pI=tR?Math.round(tI/tR*100):0, pO=tR?Math.round(tO/tR*100):0, pM=tR?Math.round(tM/tR*100):0; let dH=`<div class="dash-card"><div class="dash-title">🥧 戰力釋放比例</div><div class="donut-container"><div class="donut-chart" style="background:conic-gradient(var(--accent) 0% ${pI}%, var(--cyan) ${pI}% ${pI+pO}%, var(--primary) ${pI+pO}% 100%);"><div class="donut-inner"><div style="font-size:0.7em;color:var(--sub-text);">總釋放</div><div style="font-size:1.4em;color:#fff;">${tR}</div></div></div><div class="donut-legend"><div><span class="legend-dot" style="background:var(--accent);"></span>🌋 內射: ${pI}%</div><div><span class="legend-dot" style="background:var(--cyan);"></span>💦 體外: ${pO}%</div><div><span class="legend-dot" style="background:var(--primary); box-shadow:0 0 5px var(--primary);"></span>🌸 咪: ${pM}%</div></div></div></div>`; let sP=Object.entries(p).sort((a,b)=>b[1]-a[1]).slice(0,3); let mPC=sP.length?sP[0][1]:1; let bH=`<div class="dash-card"><div class="dash-title">🏆 愛用姿勢 Top 3</div>`; sP.forEach((x,i)=>{let pt=Math.max(5,(x[1]/mPC)*100);bH+=`<div class="bar-row"><div class="bar-label">${['🥇','🥈','🥉'][i]} ${x[0]}</div><div class="bar-track"><div class="bar-fill" style="width:${pt}%;"></div></div><div class="bar-val">${x[1]}</div></div>`;}); bH+='</div>'; let mI=0,mID='',mM=0,mMD=''; for(let k in dS){if(dS[k].i>mI){mI=dS[k].i;mID=k;}if(dS[k].m>mM){mM=dS[k].m;mMD=k;}} let sD=Object.keys(dS).sort(), mSt=0, cS=0, lD=null; sD.forEach(x=>{let c=new Date(x);if(lD){if(Math.round((c-lD)/864e5)===1)cS++;else cS=1;}else cS=1; lD=c; mSt=Math.max(mSt,cS);}); let lH=`<div class="dash-card"><div class="dash-title">🔥 單日極限 & 連戰</div><div class="stat-grid-2"><div class="stat-box"><div style="font-size:0.8em;color:var(--accent);">🌋 內射最高</div><div class="stat-box-val">${mI} <span style="font-size:0.4em;color:#aaa;">次</span></div><div class="stat-box-desc">${mID||'-'}</div></div><div class="stat-box"><div style="font-size:0.8em;color:var(--primary);">🌸 咪去最高</div><div class="stat-box-val">${mM} <span style="font-size:0.4em;color:#aaa;">次</span></div><div class="stat-box-desc">${mMD||'-'}</div></div><div class="stat-box" style="grid-column:1/3; border-color:var(--gold); background:rgba(255,190,11,0.05);"><div style="font-size:0.8em;color:var(--gold);">🔥 最高連續做愛天數</div><div class="stat-box-val" style="color:var(--gold);">${mSt} <span style="font-size:0.4em;color:#aaa;">天</span></div></div></div></div>`; let mT=Math.max(tS.m,tS.a,tS.e,tS.n), tL=mT===tS.n?"深夜 (00:00~06:00)":mT===tS.e?"晚上 (18:00~24:00)":mT===tS.a?"下午 (12:00~18:00)":"早上 (06:00~12:00)"; let tmH=`<div class="dash-card"><div class="dash-title">⏰ 狼性爆發時段</div><div style="text-align:center; font-size:1.2em; font-weight:bold; margin-bottom:5px;">${tL}</div></div>`; d.sort((a,b)=>a-b); let mG=0; for(let i=1;i<d.length;i++){let g=Math.round((d[i]-d[i-1])/864e5);if(g>mG)mG=g;} let cG=Math.round((Date.now()-d[d.length-1])/864e5); let iD=cG>=14; let drH=`<div class="dash-card"><div class="dash-title">⏳ 遠距離乾旱雷達</div><div class="dry-spell-box ${iD?'danger':''}"><div style="font-size:0.85em;color:var(--sub-text);">距離上次已經</div><div class="dry-days">${cG} 天</div><div style="font-size:0.85em; font-weight:bold; color:${iD?'var(--accent)':'var(--cyan)'};">${iD?'⚠️ 彈藥溢出警告！':'🔋 裝填中...'}</div></div><div style="text-align:center; font-size:0.75em; color:#777; margin-top:10px;">(最長乾旱：${mG} 天)</div></div>`; c.innerHTML=dH+bH+lH+tmH+drH; }
+
+</script>
+</body>
+</html>
